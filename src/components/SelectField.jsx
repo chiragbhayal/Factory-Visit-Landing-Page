@@ -1,0 +1,108 @@
+import React from "react";
+import * as Select from "@radix-ui/react-select";
+
+function Chevron({ up = false }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={up ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} />
+    </svg>
+  );
+}
+
+export default function SelectField({
+  id,
+  value,
+  options,
+  onChange,
+  required = false,
+  clearable = false,
+  invalid = false,
+  describedBy,
+  placeholder = "Select an option",
+}) {
+  const items = options.map((option) =>
+    typeof option === "string" ? { value: option, label: option } : option,
+  );
+  return (
+    <Select.Root
+      name={id}
+      value={value}
+      onValueChange={(next) => onChange(next === "__clear__" ? "" : next)}
+      required={required}
+    >
+      <Select.Trigger
+        id={id}
+        className="dropdown-trigger"
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
+        aria-required={required}
+      >
+        <Select.Value placeholder={placeholder} />
+        <Select.Icon className="dropdown-chevron">
+          <Chevron />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content
+          className="dropdown-menu"
+          position="popper"
+          side="bottom"
+          align="start"
+          sideOffset={7}
+          collisionPadding={16}
+        >
+          <Select.ScrollUpButton className="dropdown-scroll">
+            <Chevron up />
+          </Select.ScrollUpButton>
+          <Select.Viewport className="dropdown-options">
+            {clearable && (
+              <Select.Item
+                value="__clear__"
+                className="dropdown-option dropdown-clear"
+              >
+                <Select.ItemText>Clear selection</Select.ItemText>
+              </Select.Item>
+            )}
+            {items.map((option) => (
+              <Select.Item
+                key={option.value}
+                value={option.value}
+                className="dropdown-option"
+              >
+                <Select.ItemText>{option.label}</Select.ItemText>
+                <Select.ItemIndicator className="dropdown-check">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
+                </Select.ItemIndicator>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+          <Select.ScrollDownButton className="dropdown-scroll">
+            <Chevron />
+          </Select.ScrollDownButton>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+}

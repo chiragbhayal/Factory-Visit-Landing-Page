@@ -1,0 +1,20 @@
+{
+  "name": "gomzi-factory-visit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test src/lib/application.test.js"
+  },
+  "dependencies": {
+    "@radix-ui/react-select": "^2.4.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}
