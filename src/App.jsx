@@ -1,0 +1,1635 @@
+import React, { useEffect, useRef, useState } from "react";
+import Header from "./components/Header.jsx";
+import Footer from "./components/Footer.jsx";
+import Icon from "./components/Icons.jsx";
+import Modal from "./components/Modal.jsx";
+import JarPreview, { BrandJarSvg } from "./components/JarPreview.jsx";
+import ApplicationForm from "./components/ApplicationForm.jsx";
+import {
+  emptyApplication,
+  getAttribution,
+  normalizePhone,
+  postJson,
+  validateStep,
+} from "./lib/application.js";
+
+const TOUR_CHAPTERS = [
+  {
+    id: "raw",
+    label: "Raw material",
+    title: "Raw Material Receiving & COA Check",
+    description:
+      "Every whey lot arrives with supplier Certificates of Analysis and batch traceability before entering storage.",
+    image: "/images/raw-material-processing.webp",
+    alt: "Production team handling raw whey powder in an industrial processing area",
+  },
+  {
+    id: "lab",
+    label: "Lab",
+    title: "In-House Analytical & Quality Lab",
+    description:
+      "Inspect moisture, solubility, protein assays, and hygiene testing right inside our quality control laboratory.",
+    image: "/images/quality-lab-microscopy.webp",
+    alt: "Gloved laboratory specialist checking a formulation sample under a microscope",
+  },
+  {
+    id: "blending",
+    label: "Blending",
+    title: "Cleanroom Ribbon Blending",
+    description:
+      "See how whey protein, amino profiles, cocoa, and flavours are homogeneously blended in controlled cleanrooms.",
+    image: "/images/blending-cleanroom.webp",
+    alt: "Technicians operating stainless steel blending machinery inside a cleanroom",
+  },
+  {
+    id: "packaging",
+    label: "Packaging",
+    title: "Automated Filling, Sealing & Labelling",
+    description:
+      "Watch high-speed auger filling, induction sealing, and batch-coded labelling turn bulk blends into shelf-ready jars.",
+    image: "/images/packaging-pouch-line.webp",
+    alt: "Automated powder filling and packaging line with operators",
+  },
+  {
+    id: "tasting",
+    label: "Tasting",
+    title: "Live Flavour & Mixability Tasting Bar",
+    description:
+      "Sample real whey concentrate, isolate, and signature flavours side by side with our R&D formulation team.",
+    image: "/images/packaging-filling-line.webp",
+    alt: "Finished supplement jars on the inspection and tasting line",
+  },
+];
+
+const PROCESS_STEPS = [
+  {
+    num: "01",
+    label: "Raw material & COA",
+    title: "Verified Whey Sourcing",
+    text: "Understand raw whey concentrate and isolate grades, origin documentation, and how every COA is verified on arrival.",
+    image: "/images/process-raw-material-source.webp",
+  },
+  {
+    num: "02",
+    label: "Lab testing",
+    title: "Analytical & Quality Checks",
+    text: "Walk through our QC lab to see moisture, microbiological, heavy metal, and active potency screening.",
+    image: "/images/process-lab-testing.webp",
+  },
+  {
+    num: "03",
+    label: "Blending & flavours",
+    title: "Homogeneous Cleanroom Mixing",
+    text: "Explore flavour systems, sweetener balance, instantization, and mixability optimization with our chemists.",
+    image: "/images/process-blending-flavours.webp",
+  },
+  {
+    num: "04",
+    label: "Filling & sealing",
+    title: "Precision Auger Filling",
+    text: "Follow automated jar dosing, weight checks, and induction sealing designed to lock in freshness.",
+    image: "/images/process-filling-sealing.webp",
+  },
+  {
+    num: "05",
+    label: "Label & packaging",
+    title: "Compliance & Brand Finish",
+    text: "Review FSSAI-compliant nutrition panels, jar formats, shrink sleeves, and label printing options.",
+    image: "/images/process-label-packaging.webp",
+  },
+  {
+    num: "06",
+    label: "Dispatch to your brand",
+    title: "Scale to Market Launch",
+    text: "Map out pilot batch timelines, commercial production planning, and dispatch readiness for your brand.",
+    image: "/images/sterile-powder-processing-facility.webp",
+  },
+];
+
+const VISIT_TIMELINE = [
+  { time: "10:00 AM", icon: "users", title: "Welcome" },
+  { time: "10:30 AM", icon: "factory", title: "Factory walk" },
+  { time: "11:30 AM", icon: "flask", title: "Lab demo" },
+  { time: "12:30 PM", icon: "leaf", title: "Taste-testing bar" },
+  { time: "01:30 PM", icon: "utensils", title: "Lunch with the team" },
+  { time: "02:30 PM", icon: "chat", title: "Business & costing session" },
+  { time: "04:00 PM", icon: "jar", title: "Your brand reveal" },
+];
+
+const DEFAULT_FAQS = [
+  [
+    "Where is the factory?",
+    "Our facility is located at RJD Textile Park, Ichchhapor, Hazira Road, Surat 394510, Gujarat. Exact gate instructions and your host contact are shared on WhatsApp once your application is approved.",
+  ],
+  [
+    "How long is the visit?",
+    "It is a focused one-day guided experience covering the manufacturing floor, QC lab, tasting bar, business discussion, and your branded jar reveal.",
+  ],
+  [
+    "Is there a fee?",
+    "Every visit is screened to keep batches small and productive. Our team shares all visit arrangements transparently during your screening call before you confirm travel.",
+  ],
+  [
+    "What's the minimum order?",
+    "Minimum order quantities and custom formulation options are discussed on your call based on your product format, flavours, and packaging needs.",
+  ],
+  [
+    "Can I bring a partner?",
+    "Yes. You can apply for 1 to 3 visitors in the application form (subject to batch seat availability and approval).",
+  ],
+  [
+    "Do I need GST/FSSAI already?",
+    "No, you can apply while planning your brand. Our team will walk you through the GST and FSSAI registration steps required before commercial launch.",
+  ],
+  [
+    "Can I see the factory online first?",
+    "Yes. Watch our Virtual Factory Tour right on this page, and let our team know if you prefer an online introduction call before travelling to Surat.",
+  ],
+  [
+    "What if I miss my slot?",
+    "Please inform your coordinator as early as possible so your seat can be released. Rescheduling is subject to upcoming batch availability and approval.",
+  ],
+];
+
+const track = (event, details = {}) => {
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event, ...details });
+};
+
+const safeRead = (key) => {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch {
+    return null;
+  }
+};
+
+const safeSave = (key, value) => {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* Storage disabled */
+  }
+};
+
+function CountUpStat({ target, suffix = "", label }) {
+  const [value, setValue] = useState(target);
+  const elRef = useRef(null);
+  const animatedRef = useRef(false);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+      setValue(target);
+      return;
+    }
+
+    setValue(0);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting || animatedRef.current) return;
+        animatedRef.current = true;
+        const duration = 900;
+        const start = performance.now();
+        const tick = (now) => {
+          const progress = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setValue(Math.round(target * eased));
+          if (progress < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        observer.disconnect();
+      },
+      { threshold: 0.35 },
+    );
+
+    if (elRef.current) observer.observe(elRef.current);
+    return () => observer.disconnect();
+  }, [target]);
+
+  return (
+    <div className="stat-item" ref={elRef}>
+      <strong>
+        {value}
+        {suffix}
+      </strong>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export default function App() {
+  const [config, setConfig] = useState(null);
+  const [configError, setConfigError] = useState(false);
+
+  const [activeChapter, setActiveChapter] = useState(0);
+  const [activeProcess, setActiveProcess] = useState(0);
+
+  const [brand, setBrand] = useState("YOUR BRAND");
+  const [product, setProduct] = useState("Whey Protein");
+  const [flavour, setFlavour] = useState("Chocolate");
+  const [jarColor, setJarColor] = useState("#1e293b");
+  const [labelStyle, setLabelStyle] = useState("Signature");
+
+  const [tourModalOpen, setTourModalOpen] = useState(false);
+  const [mockupModalOpen, setMockupModalOpen] = useState(false);
+  const [mockupMessage, setMockupMessage] = useState("");
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+
+  const savedDraft = useRef(safeRead("gomzi-visit-draft"));
+  const [form, setForm] = useState({
+    ...emptyApplication,
+    ...savedDraft.current?.values,
+  });
+  const [step, setStep] = useState(savedDraft.current?.step || 0);
+  const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [prepared, setPrepared] = useState(false);
+
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpChallenge, setOtpChallenge] = useState("");
+  const [otp, setOtp] = useState("");
+  const [verification, setVerification] = useState(null);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpMessage, setOtpMessage] = useState("");
+
+  const jarRef = useRef(null);
+  const formHeadingRef = useRef(null);
+  const attribution = useRef(
+    safeRead("gomzi-attribution") || getAttribution(window.location.search),
+  );
+  const mockupTracked = useRef(false);
+
+  useEffect(() => {
+    fetch("/content.json", { signal: AbortSignal.timeout(10000) })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load config");
+        return res.json();
+      })
+      .then(async (data) => {
+        if (data.batchesEndpoint) {
+          try {
+            const bRes = await fetch(data.batchesEndpoint, {
+              signal: AbortSignal.timeout(10000),
+            });
+            if (bRes.ok) {
+              data.batches = (await bRes.json()).batches || [];
+            }
+          } catch {
+            /* Keep fallback batches from content.json */
+          }
+        }
+        setConfig(data);
+      })
+      .catch(() => setConfigError(true));
+
+    safeSave("gomzi-attribution", attribution.current);
+    track("factory_visit_page_view", attribution.current);
+  }, []);
+
+  const faqs =
+    Array.isArray(config?.faqs) && config.faqs.length > 0
+      ? config.faqs.map((item) => [item.question, item.answer])
+      : DEFAULT_FAQS;
+
+  useEffect(() => {
+    if (!config) return;
+    const localBusiness = document.createElement("script");
+    localBusiness.type = "application/ld+json";
+    localBusiness.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: "Gomzi Lifesciences",
+      url: "https://gomzilifesciences.in/factory-visit",
+      email: config.email,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: config.address,
+        addressLocality: "Surat",
+        addressRegion: "Gujarat",
+        postalCode: "394510",
+        addressCountry: "IN",
+      },
+      ...(config.phone ? { telephone: config.phone } : {}),
+    });
+
+    const faqSchema = document.createElement("script");
+    faqSchema.type = "application/ld+json";
+    faqSchema.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map(([q, a]) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: a },
+      })),
+    });
+
+    document.head.append(localBusiness, faqSchema);
+    return () => {
+      localBusiness.remove();
+      faqSchema.remove();
+    };
+  }, [config]);
+
+  useEffect(() => {
+    if (!submitted) {
+      safeSave("gomzi-visit-draft", { values: form, step });
+    }
+  }, [form, step, submitted]);
+
+  useEffect(() => {
+    if (!config || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveProcess(Number(entry.target.dataset.process));
+          }
+        });
+      },
+      { rootMargin: "-30% 0px -45% 0px" },
+    );
+    document
+      .querySelectorAll("[data-process]")
+      .forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [config]);
+
+  useEffect(() => {
+    const openOnce = () => {
+      if (safeRead("gomzi-exit-seen") || window.location.hash === "#apply") return;
+      safeSave("gomzi-exit-seen", true);
+      setExitOpen(true);
+    };
+
+    const onMouseLeave = (e) => {
+      if (
+        e.clientY <= 0 &&
+        window.scrollY > 650 &&
+        window.matchMedia("(pointer: fine)").matches
+      ) {
+        openOnce();
+      }
+    };
+
+    let prevY = window.scrollY;
+    const onScroll = () => {
+      if (
+        window.scrollY > 1800 &&
+        prevY - window.scrollY > 120 &&
+        window.matchMedia("(pointer: coarse)").matches
+      ) {
+        openOnce();
+      }
+      prevY = window.scrollY;
+    };
+
+    document.addEventListener("mouseleave", onMouseLeave);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      document.removeEventListener("mouseleave", onMouseLeave);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  const updateField = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+    setSubmitError("");
+    if (key === "phone") {
+      setVerification(null);
+      setOtpSent(false);
+      setOtp("");
+    }
+  };
+
+  const applyWithPrefill = (batchId) => {
+    if (batchId) updateField("batch", batchId);
+    if (brand && brand !== "YOUR BRAND") updateField("brand", brand);
+  };
+
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+
+  const batches = (Array.isArray(config?.batches) ? config.batches : [])
+    .filter((b) => b.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const openBatches = batches.filter(
+    (b) => b.seatsLeft > 0 && b.status !== "closed",
+  );
+  const nextBatch = openBatches[0];
+
+  const dateLabel = (isoDate) =>
+    new Date(`${isoDate}T12:00:00+05:30`).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    });
+
+  const getWhatsappHref = (
+    text = "Hi, I want to know about the Gomzi factory visit",
+  ) =>
+    config?.whatsappNumber
+      ? `https://wa.me/${config.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
+          text,
+        )}`
+      : `mailto:${config?.email || "info@gomzilifesciences.in"}?subject=${encodeURIComponent(
+          "Gomzi Factory Visit Enquiry",
+        )}&body=${encodeURIComponent(text)}`;
+
+  const contactButtonLabel = config?.whatsappNumber
+    ? "Chat on WhatsApp"
+    : "Email Our Team";
+
+  const handleTrackMockup = () => {
+    if (!mockupTracked.current) {
+      mockupTracked.current = true;
+      track("mockup_tool_used");
+    }
+  };
+
+  const downloadFile = (content, filename, type) => {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const getJarMarkup = () =>
+    jarRef.current ? new XMLSerializer().serializeToString(jarRef.current) : "";
+
+  async function handleVerifyPhone() {
+    setOtpBusy(true);
+    setOtpMessage("");
+    try {
+      const digits = normalizePhone(form.phone);
+      if (!/^[6-9]\d{9}$/.test(digits)) {
+        throw new Error("Enter a valid 10-digit Indian mobile number first.");
+      }
+      if (!otpSent) {
+        const data = await postJson(config.otpSendEndpoint, {
+          phone: `+91${digits}`,
+          purpose: "factory-visit",
+        });
+        if (!data.challengeId) {
+          throw new Error("Verification service returned an invalid response.");
+        }
+        setOtpChallenge(data.challengeId);
+        setOtpSent(true);
+        setOtpMessage("Code sent to your WhatsApp/SMS. Enter 6 digits.");
+      } else {
+        if (!/^\d{6}$/.test(otp)) {
+          throw new Error("Enter the 6-digit verification code.");
+        }
+        const data = await postJson(config.otpVerifyEndpoint, {
+          challengeId: otpChallenge,
+          phone: `+91${digits}`,
+          code: otp,
+        });
+        if (!data.token) throw new Error("Code verification failed.");
+        setVerification({ token: data.token, phone: digits });
+        setOtpMessage("WhatsApp number verified.");
+      }
+    } catch (err) {
+      setOtpMessage(err.message);
+    } finally {
+      setOtpBusy(false);
+    }
+  }
+
+  function changeStep(next) {
+    setStep(next);
+    setErrors({});
+    requestAnimationFrame(() => formHeadingRef.current?.focus());
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const found = validateStep(step, form, openBatches);
+    if (
+      step === 0 &&
+      config.otpSendEndpoint &&
+      (!verification || verification.phone !== normalizePhone(form.phone))
+    ) {
+      found.phone = "Please verify your WhatsApp number before continuing.";
+    }
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      requestAnimationFrame(() =>
+        document.querySelector('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
+
+    track(`form_step_${step + 1}_completed`);
+    if (step < 2) {
+      changeStep(step + 1);
+      return;
+    }
+
+    if (form.companyFax) return;
+    if (!config.applicationEndpoint) {
+      setPrepared(true);
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const result = await postJson(config.applicationEndpoint, {
+        ...form,
+        phone: `+91${normalizePhone(form.phone)}`,
+        verificationToken: verification?.token,
+        attribution: attribution.current,
+        source: window.location.href,
+      });
+      if (!result.applicationId) {
+        throw new Error(
+          "We could not confirm your application was saved. Please try again.",
+        );
+      }
+      setSubmitted(true);
+      try {
+        sessionStorage.removeItem("gomzi-visit-draft");
+      } catch {
+        /* Storage unavailable */
+      }
+      track("form_submitted", {
+        application_id: result.applicationId,
+        lead_tag: result.leadTag || undefined,
+      });
+    } catch (err) {
+      setSubmitError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSendMockup(e) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const visitorName = String(data.get("name") || "").trim();
+    const visitorPhone = String(data.get("phone") || "").trim();
+    setMockupMessage("");
+
+    if (!visitorName) {
+      setMockupMessage("Please enter your name.");
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(normalizePhone(visitorPhone))) {
+      setMockupMessage("Enter a valid 10-digit Indian WhatsApp number.");
+      return;
+    }
+    if (!config.mockupEndpoint) {
+      setMockupMessage(
+        "Direct WhatsApp delivery is not connected yet. Download your jar mockup below and share it with our team!",
+      );
+      return;
+    }
+
+    try {
+      const result = await postJson(config.mockupEndpoint, {
+        name: visitorName,
+        phone: `+91${normalizePhone(visitorPhone)}`,
+        consent: true,
+        brand,
+        product,
+        flavour,
+        color: jarColor,
+        labelStyle,
+        svg: getJarMarkup(),
+        attribution: attribution.current,
+        tag: "Mockup lead",
+      });
+      if (!result.leadId) {
+        throw new Error("Could not confirm WhatsApp delivery. Please download below.");
+      }
+      setMockupMessage("Mockup sent! Watch for a WhatsApp message from our team.");
+      track("mockup_sent", { product, flavour });
+    } catch (err) {
+      setMockupMessage(err.message);
+    }
+  }
+
+  // Optional UTM headline personalisation (Spec Section 4F)
+  const utmCampaign = (attribution.current.utm_campaign || "").toLowerCase();
+  const utmContent = (attribution.current.utm_content || "").toLowerCase();
+  const heroHeadline =
+    utmCampaign.includes("gym") || utmContent.includes("gym")
+      ? "Launch Your Gym's Own Protein Brand. Come See How It's Made."
+      : utmCampaign.includes("influencer") || utmCampaign.includes("creator")
+        ? "Turn Your Audience Into Your Own Supplement Brand."
+        : "Your Protein Brand Starts Here. Come See How It's Made.";
+
+  if (configError) {
+    return (
+      <main className="status-screen">
+        <h1>Gomzi Lifesciences Factory Visit</h1>
+        <p>
+          Unable to load page configuration. Please refresh or email{" "}
+          <a href="mailto:info@gomzilifesciences.in">info@gomzilifesciences.in</a>.
+        </p>
+        <button
+          type="button"
+          className="btn btn-red btn-lg"
+          onClick={() => window.location.reload()}
+        >
+          Refresh Page
+        </button>
+      </main>
+    );
+  }
+
+  if (!config) {
+    return (
+      <main className="status-screen">
+        <img
+          src="/images/gomzi-logo.webp"
+          alt="Gomzi Lifesciences"
+          width="180"
+          height="66"
+        />
+        <p>Loading factory visit experience…</p>
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <Header onApply={() => applyWithPrefill()} />
+
+      <main id="main">
+        {/* ==================== 1. HERO ==================== */}
+        <section className="hero-section">
+          <div className="container hero">
+            <div className="hero-content">
+              <span className="hero-kicker">
+                SURAT FACTORY VISIT · BY APPLICATION ONLY
+              </span>
+              <h1>{heroHeadline}</h1>
+              <p className="hero-subtitle">
+                Visit our Surat factory, taste and test real whey, and leave with
+                your own branded jar — by application only.
+              </p>
+
+              <div className="hero-cta-row">
+                <a
+                  href="#apply"
+                  className="btn btn-red btn-lg"
+                  onClick={() => applyWithPrefill()}
+                >
+                  Apply for a Factory Visit
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-green btn-lg"
+                  onClick={() => {
+                    setTourModalOpen(true);
+                    track("video_play", { source: "hero_virtual_tour" });
+                  }}
+                >
+                  <Icon name="play" size={16} />
+                  Watch Virtual Tour
+                </button>
+              </div>
+
+              <p className="hero-batch-line">
+                <Icon name="shield" size={16} />
+                <span>
+                  Limited seats per batch ·{" "}
+                  {nextBatch
+                    ? `Next batch: ${dateLabel(nextBatch.date)} (${nextBatch.seatsLeft} seats left)`
+                    : "Every application is personally screened"}
+                </span>
+              </p>
+            </div>
+
+            <div className="hero-media-wrap">
+              {config.heroVideoUrl ? (
+                <video
+                  className="hero-image"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  poster="/images/cleanroom-manufacturing.webp"
+                >
+                  <source src={config.heroVideoUrl} />
+                </video>
+              ) : (
+                <img
+                  src="/images/cleanroom-manufacturing.webp"
+                  alt="Gomzi Lifesciences cleanroom blending and whey protein manufacturing line in Surat"
+                  className="hero-image"
+                  width="1330"
+                  height="764"
+                  loading="eager"
+                  fetchPriority="high"
+                />
+              )}
+              <div className="hero-media-badge">
+                <Icon name="pin" size={15} />
+                <span>See it. Taste it. Leave with your own brand.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 2. TRUST BAR ==================== */}
+        {(config.certifications?.length > 0 || config.statistics?.length > 0) && (
+          <section className="trust-bar-section" aria-label="Certifications and numbers">
+            <div className="container">
+              {config.certifications?.length > 0 && (
+                <div className="certs-row">
+                  {config.certifications.map((cert) => (
+                    <div key={cert.name} className="cert-pill">
+                      <img
+                        src={cert.image}
+                        alt={`${cert.name} certification`}
+                        loading="lazy"
+                      />
+                      <div>
+                        <strong>{cert.name}</strong>
+                        {cert.label && <span>{cert.label}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {config.statistics?.length > 0 && (
+                <div className="stats-grid">
+                  {config.statistics.map((stat) => (
+                    <CountUpStat
+                      key={stat.label}
+                      target={stat.target}
+                      suffix={stat.suffix || ""}
+                      label={stat.label}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ==================== 3. SEE YOUR BRAND ON A JAR ==================== */}
+        <JarPreview
+          brand={brand}
+          setBrand={setBrand}
+          product={product}
+          setProduct={setProduct}
+          flavour={flavour}
+          setFlavour={setFlavour}
+          jarColor={jarColor}
+          setJarColor={setJarColor}
+          labelStyle={labelStyle}
+          setLabelStyle={setLabelStyle}
+          jarRef={jarRef}
+          hasMockupEndpoint={Boolean(config.mockupEndpoint)}
+          onOpenMockupModal={() => {
+            setMockupMessage("");
+            setMockupModalOpen(true);
+          }}
+          onApplyWithBrand={() => applyWithPrefill()}
+          onTrackUsed={handleTrackMockup}
+        />
+
+        {/* ==================== 4. VIRTUAL FACTORY TOUR ==================== */}
+        <section className="section" id="tour">
+          <div className="container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">VIRTUAL FACTORY TOUR</span>
+              <h2>Step Inside Before You Travel</h2>
+              <p className="section-subtitle">
+                Explore every zone of our Surat manufacturing facility — from raw
+                material verification to flavour tasting.
+              </p>
+            </div>
+
+            <div className="tour-viewer-card">
+              {config.virtualTourVideoUrl ? (
+                <div className="tour-video-frame">
+                  {config.virtualTourVideoUrl.includes("youtube.com") ||
+                  config.virtualTourVideoUrl.includes("youtu.be") ? (
+                    <iframe
+                      src={config.virtualTourVideoUrl}
+                      title="Gomzi Lifesciences Virtual Factory Tour"
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video
+                      controls
+                      preload="none"
+                      poster="/images/cleanroom-manufacturing.webp"
+                      onPlay={() => track("video_play", { progress: "start" })}
+                    >
+                      <source src={config.virtualTourVideoUrl} />
+                    </video>
+                  )}
+                </div>
+              ) : (
+                <figure className="tour-photo-frame">
+                  <img
+                    src={TOUR_CHAPTERS[activeChapter].image}
+                    alt={TOUR_CHAPTERS[activeChapter].alt}
+                    width="1330"
+                    height="764"
+                    loading="lazy"
+                  />
+                  <figcaption className="tour-photo-caption">
+                    <strong>{TOUR_CHAPTERS[activeChapter].title}</strong>
+                    <p>{TOUR_CHAPTERS[activeChapter].description}</p>
+                  </figcaption>
+                </figure>
+              )}
+
+              <div
+                className="chapter-tabs"
+                role="tablist"
+                aria-label="Factory tour chapters"
+              >
+                {TOUR_CHAPTERS.map((chapter, idx) => (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeChapter === idx}
+                    className={`filter-tab${activeChapter === idx ? " active" : ""}`}
+                    onClick={() => {
+                      setActiveChapter(idx);
+                      track("factory_photo_selected", { chapter: chapter.label });
+                    }}
+                  >
+                    {chapter.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="centered-cta-box">
+              <p className="cta-lead-text">Liked what you saw? See it live in Surat.</p>
+              <a
+                href="#apply"
+                className="btn btn-red btn-lg"
+                onClick={() => applyWithPrefill()}
+              >
+                Apply for a Factory Visit →
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 5. FROM RAW WHEY TO YOUR JAR ==================== */}
+        <section className="section alt-bg" id="experience">
+          <div className="container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">6-STEP PRODUCTION JOURNEY</span>
+              <h2>From Raw Whey to Your Jar</h2>
+              <p className="section-subtitle">
+                Every batch follows a transparent, quality-verified path from
+                imported raw material to your branded label.
+              </p>
+            </div>
+
+            <div className="journey-grid">
+              <div className="journey-sticky-col">
+                <div className="journey-visual-card">
+                  <img
+                    src={PROCESS_STEPS[activeProcess].image}
+                    alt={PROCESS_STEPS[activeProcess].label}
+                    width="800"
+                    height="600"
+                    loading="lazy"
+                  />
+                  <div className="journey-visual-footer">
+                    <span className="benefit-tag">
+                      Step {PROCESS_STEPS[activeProcess].num} of 06
+                    </span>
+                    <strong>{PROCESS_STEPS[activeProcess].label}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="journey-steps-col">
+                {PROCESS_STEPS.map((item, idx) => (
+                  <article
+                    key={item.num}
+                    data-process={idx}
+                    className={`process-step journey-step-card${
+                      activeProcess === idx ? " is-active" : ""
+                    }`}
+                  >
+                    <img
+                      className="journey-mobile-img"
+                      src={item.image}
+                      alt={item.label}
+                      loading="lazy"
+                    />
+                    <div className="step-number">{item.num}</div>
+                    <span className="journey-eyebrow">{item.label}</span>
+                    <h3>{item.title}</h3>
+                    <p>{item.text}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 6. YOUR VISIT DAY TIMELINE ==================== */}
+        <section className="section">
+          <div className="container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">ONE DAY. EVERYTHING YOU NEED TO LAUNCH.</span>
+              <h2>Your Visit Day Timeline</h2>
+              <p className="section-subtitle">
+                A structured, full-day experience with our formulation team — from
+                your morning welcome to your live jar reveal.
+              </p>
+            </div>
+
+            <div className="timeline-grid">
+              {VISIT_TIMELINE.map((stop, idx) => (
+                <div key={stop.title} className="value-card timeline-card">
+                  <div className="timeline-top">
+                    <span className="timeline-icon">
+                      <Icon name={stop.icon} size={20} />
+                    </span>
+                    <span className="timeline-time">{stop.time}</span>
+                  </div>
+                  <span className="timeline-step-label">Stop 0{idx + 1}</span>
+                  <h3>{stop.title}</h3>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 7. YOUR BRAND, SAME DAY HIGHLIGHT ==================== */}
+        <section className="section alt-bg">
+          <div className="container">
+            <div className="same-day-card">
+              <div className="same-day-copy">
+                <span className="hero-kicker">YOUR BRAND, SAME DAY</span>
+                <h2>
+                  Arrive with an idea. Leave with your own branded jar.
+                </h2>
+                <p>
+                  Designed, printed, and filled during your visit — hold your real
+                  product in your hands before you head home.
+                </p>
+                <div className="hero-cta-row">
+                  <a
+                    href="#apply"
+                    className="btn btn-red btn-lg"
+                    onClick={() => applyWithPrefill()}
+                  >
+                    Apply for a Factory Visit
+                  </a>
+                  <a href="#your-brand" className="btn btn-outline btn-lg">
+                    Preview Your Jar Above
+                  </a>
+                </div>
+              </div>
+
+              <div className="same-day-visual">
+                {config.revealVideoUrl ? (
+                  <video
+                    controls
+                    playsInline
+                    preload="none"
+                    poster="/images/packaging-filling-line.webp"
+                    onPlay={() => track("video_play", { source: "reveal_reel" })}
+                  >
+                    <source src={config.revealVideoUrl} />
+                  </video>
+                ) : (
+                  <div className="same-day-jar-box">
+                    <BrandJarSvg
+                      id="same-day-jar"
+                      brand={brand}
+                      product={product}
+                      flavour={flavour}
+                      color={jarColor}
+                      style={labelStyle}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 8. WHO THIS IS FOR / NOT FOR ==================== */}
+        <section className="section">
+          <div className="container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">SELF-SCREENING GUIDE</span>
+              <h2>Who This Visit Is Built For</h2>
+              <p className="section-subtitle">
+                We keep batches small so every visitor gets real time with our team.
+              </p>
+            </div>
+
+            <div className="audience-two-col">
+              <div className="value-card audience-card-for">
+                <div className="audience-card-head">
+                  <span className="audience-badge-yes">
+                    <Icon name="check" size={18} />
+                  </span>
+                  <h3>This Visit Is For</h3>
+                </div>
+                <ul className="audience-list">
+                  {[
+                    "Gym owners ready to launch a house protein line",
+                    "Distributors & retailers expanding into private label",
+                    "Fitness creators & influencers building a brand",
+                    "Existing supplement brands seeking new R&D / manufacturing",
+                    "D2C sellers scaling sports nutrition SKUs",
+                    "Serious entrepreneurs ready to start a protein brand",
+                  ].map((item) => (
+                    <li key={item}>
+                      <Icon name="check" size={17} className="list-icon-yes" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="value-card audience-card-not">
+                <div className="audience-card-head">
+                  <span className="audience-badge-no">
+                    <Icon name="xCircle" size={18} />
+                  </span>
+                  <h3>Not Suitable For</h3>
+                </div>
+                <ul className="audience-list">
+                  {[
+                    "Individual retail buyers looking for single jars",
+                    "Students seeking free samples or college tours",
+                    "Casual sightseeing or 'just curious' visits",
+                  ].map((item) => (
+                    <li key={item}>
+                      <Icon name="xCircle" size={17} className="list-icon-no" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="audience-note">
+                  Still exploring? Start with our Virtual Factory Tour above before
+                  applying for an on-site slot.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 9. TESTIMONIALS & BRANDS LAUNCHED ==================== */}
+        {(config.testimonials?.length > 0 || config.clientBrands?.length > 0) && (
+          <section className="section alt-bg">
+            <div className="container">
+              <div className="section-header">
+                <span className="hero-kicker center-kicker">SOCIAL PROOF</span>
+                <h2>Founders Who Visited &amp; Launched</h2>
+              </div>
+
+              {config.testimonials?.length > 0 && (
+                <div className="value-grid">
+                  {config.testimonials.map((t) => (
+                    <article key={t.name} className="value-card">
+                      {t.video && (
+                        <video
+                          className="testimonial-video"
+                          controls
+                          preload="none"
+                          poster={t.poster}
+                        >
+                          <source src={t.video} />
+                          {t.captions && (
+                            <track
+                              kind="captions"
+                              src={t.captions}
+                              srcLang="en"
+                              label="English"
+                              default
+                            />
+                          )}
+                        </video>
+                      )}
+                      {t.timelineBadge && (
+                        <span className="benefit-tag">{t.timelineBadge}</span>
+                      )}
+                      <p>“{t.quote}”</p>
+                      <strong className="testimonial-author">{t.name}</strong>
+                      <span className="testimonial-brand">{t.brand}</span>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {config.clientBrands?.length > 0 && (
+                <div className="brand-wall-grid">
+                  {config.clientBrands.map((b) => (
+                    <img
+                      key={b.name}
+                      src={b.image}
+                      alt={b.name}
+                      loading="lazy"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ==================== 10. NEXT VISIT BATCHES ==================== */}
+        <section className="section" id="batches">
+          <div className="container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">LIMITED SEATS PER BATCH</span>
+              <h2>Next Visit Batches</h2>
+              <p className="section-subtitle">
+                Click an open batch below to pre-select your preferred visit date in
+                the application form.
+              </p>
+            </div>
+
+            {batches.length > 0 ? (
+              <div className="batches-grid">
+                {batches.slice(0, 4).map((b) => {
+                  const isClosed = b.seatsLeft === 0 || b.status === "closed";
+                  const statusText = isClosed
+                    ? "Full"
+                    : b.seatsLeft <= 3
+                      ? "Few left"
+                      : "Open";
+                  const dayName = new Date(
+                    `${b.date}T12:00:00+05:30`,
+                  ).toLocaleDateString("en-IN", {
+                    weekday: "long",
+                    timeZone: "Asia/Kolkata",
+                  });
+
+                  return (
+                    <a
+                      key={b.id}
+                      href={isClosed ? undefined : "#apply"}
+                      aria-disabled={isClosed}
+                      className={`value-card batch-card${
+                        isClosed ? " is-full" : ""
+                      }${b.id === nextBatch?.id ? " is-next" : ""}`}
+                      onClick={(e) => {
+                        if (isClosed) {
+                          e.preventDefault();
+                          return;
+                        }
+                        applyWithPrefill(b.id);
+                        track("batch_card_click", { batch_id: b.id });
+                      }}
+                    >
+                      <div className="batch-top">
+                        <span
+                          className={`batch-pill ${
+                            isClosed
+                              ? "pill-full"
+                              : b.seatsLeft <= 3
+                                ? "pill-low"
+                                : "pill-open"
+                          }`}
+                        >
+                          {statusText}
+                        </span>
+                        <span className="batch-day">{dayName}</span>
+                      </div>
+                      <h3>{dateLabel(b.date)}</h3>
+                      <p className="batch-seats-text">
+                        {isClosed
+                          ? "0 seats left"
+                          : `${b.seatsLeft} of ${b.capacity} seats left`}
+                      </p>
+                    </a>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="value-card batch-empty-card">
+                <div>
+                  <h3>Next batch dates are updated by our team</h3>
+                  <p>
+                    Submit your application with your preferred dates below and our
+                    coordinator will share the upcoming open Surat batch slots.
+                  </p>
+                </div>
+                <a
+                  href="#apply"
+                  className="btn btn-red btn-lg"
+                  onClick={() => applyWithPrefill()}
+                >
+                  Apply for a Factory Visit
+                </a>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ==================== 11. APPLICATION FORM (3 STEPS) ==================== */}
+        <ApplicationForm
+          config={config}
+          form={form}
+          step={step}
+          errors={errors}
+          submitError={submitError}
+          submitting={submitting}
+          submitted={submitted}
+          prepared={prepared}
+          openBatches={openBatches}
+          today={today}
+          dateLabel={dateLabel}
+          otpSent={otpSent}
+          otp={otp}
+          setOtp={setOtp}
+          verification={verification}
+          otpBusy={otpBusy}
+          otpMessage={otpMessage}
+          formHeadingRef={formHeadingRef}
+          onUpdate={updateField}
+          onVerifyPhone={handleVerifyPhone}
+          onChangeStep={changeStep}
+          onSubmit={handleSubmit}
+          onResetPrepared={() => setPrepared(false)}
+          onOpenPrivacy={() => setPrivacyOpen(true)}
+          onOpenTour={() => setTourModalOpen(true)}
+          onDownloadFile={downloadFile}
+          onTrack={track}
+        />
+
+        {/* ==================== 12. WHAT HAPPENS AFTER YOU APPLY ==================== */}
+        <section className="section">
+          <div className="container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">CLEAR PROCESS</span>
+              <h2>What Happens After You Apply</h2>
+            </div>
+
+            <div className="after-steps-grid">
+              {[
+                {
+                  num: "01",
+                  title: "Apply (2 min)",
+                  text: "Fill out the 3-step application with your brand plan and preferred visit dates.",
+                },
+                {
+                  num: "02",
+                  title: "Our team calls you (within 24 hrs)",
+                  text: "A specialist reviews your goals, product plans, and confirms batch suitability.",
+                },
+                {
+                  num: "03",
+                  title: "Visit confirmed on WhatsApp",
+                  text: "Receive your batch date, factory address, timing, and coordinator contact.",
+                },
+                {
+                  num: "04",
+                  title: "Visit day",
+                  text: "Walk the floor, taste formulations, and leave with your own branded jar.",
+                },
+              ].map((item) => (
+                <div key={item.num} className="value-card">
+                  <div className="value-number">{item.num}</div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 13. FAQ ==================== */}
+        <section className="section alt-bg" id="faq">
+          <div className="container faq-container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">COMMON QUESTIONS</span>
+              <h2>Frequently Asked Questions</h2>
+            </div>
+
+            <div className="faq-accordion">
+              {faqs.map(([question, answer]) => (
+                <details key={question} className="faq-item">
+                  <summary className="faq-question">
+                    <span>{question}</span>
+                    <Icon name="chevron" size={18} className="faq-chevron" />
+                  </summary>
+                  <p className="faq-answer">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 14. FINAL CTA BANNER ==================== */}
+        <section className="section final-cta-section">
+          <div className="container">
+            <div className="final-cta-box">
+              <span className="hero-kicker center-kicker">
+                SEE IT. TASTE IT. LEAVE WITH YOUR OWN BRAND.
+              </span>
+              <h2>
+                {nextBatch
+                  ? `Seats for ${dateLabel(nextBatch.date)} are filling up.`
+                  : "Seats for upcoming batches are filling up."}
+              </h2>
+              <p>
+                Apply now for our screened Surat factory visit or connect with our
+                team on WhatsApp if you have questions first.
+              </p>
+              <div className="final-cta-buttons">
+                <a
+                  href="#apply"
+                  className="btn btn-red btn-lg"
+                  onClick={() => applyWithPrefill()}
+                >
+                  Apply for a Factory Visit
+                </a>
+                <a
+                  href={getWhatsappHref()}
+                  className="btn btn-green btn-lg"
+                  target={config.whatsappNumber ? "_blank" : undefined}
+                  rel={config.whatsappNumber ? "noopener noreferrer" : undefined}
+                  onClick={() =>
+                    track(config.whatsappNumber ? "whatsapp_click" : "email_click")
+                  }
+                >
+                  <Icon name={config.whatsappNumber ? "whatsapp" : "mail"} size={18} />
+                  {contactButtonLabel}
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <Footer config={config} onOpenPrivacy={() => setPrivacyOpen(true)} />
+
+      {/* ==================== ALWAYS-ON CONTACT ==================== */}
+      <div className="floating-action-container">
+        <a
+          href={getWhatsappHref()}
+          className="floating-enquire-btn"
+          aria-label={contactButtonLabel}
+          title={contactButtonLabel}
+          target={config.whatsappNumber ? "_blank" : undefined}
+          rel={config.whatsappNumber ? "noopener noreferrer" : undefined}
+          onClick={() =>
+            track(config.whatsappNumber ? "whatsapp_click" : "email_click")
+          }
+        >
+          <Icon name={config.whatsappNumber ? "whatsapp" : "mail"} size={26} />
+        </a>
+      </div>
+
+      <div className="mobile-sticky-bar">
+        <a
+          href="#apply"
+          className="btn btn-red full-width"
+          onClick={() => applyWithPrefill()}
+        >
+          Apply for a Factory Visit
+        </a>
+        <a
+          href={getWhatsappHref()}
+          className="mobile-wa-btn"
+          aria-label={contactButtonLabel}
+          target={config.whatsappNumber ? "_blank" : undefined}
+          rel={config.whatsappNumber ? "noopener noreferrer" : undefined}
+          onClick={() =>
+            track(config.whatsappNumber ? "whatsapp_click" : "email_click")
+          }
+        >
+          <Icon name={config.whatsappNumber ? "whatsapp" : "mail"} size={22} />
+        </a>
+      </div>
+
+      {/* ==================== MODALS ==================== */}
+      {tourModalOpen && (
+        <Modal
+          title="Virtual Factory Tour"
+          onClose={() => setTourModalOpen(false)}
+          className="tour-modal"
+        >
+          <span className="hero-kicker">VIRTUAL FACTORY TOUR</span>
+          <h2>Inside Gomzi Lifesciences, Surat</h2>
+          {config.virtualTourVideoUrl ? (
+            <div className="tour-video-frame modal-video-frame">
+              {config.virtualTourVideoUrl.includes("youtube.com") ||
+              config.virtualTourVideoUrl.includes("youtu.be") ? (
+                <iframe
+                  src={config.virtualTourVideoUrl}
+                  title="Virtual Factory Tour"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video controls autoPlay playsInline>
+                  <source src={config.virtualTourVideoUrl} />
+                </video>
+              )}
+            </div>
+          ) : (
+            <div className="modal-gallery-preview">
+              <img
+                src={TOUR_CHAPTERS[activeChapter].image}
+                alt={TOUR_CHAPTERS[activeChapter].alt}
+              />
+              <div className="chapter-tabs modal-chapter-tabs">
+                {TOUR_CHAPTERS.map((ch, idx) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    className={`filter-tab${activeChapter === idx ? " active" : ""}`}
+                    onClick={() => setActiveChapter(idx)}
+                  >
+                    {ch.label}
+                  </button>
+                ))}
+              </div>
+              <p className="modal-chapter-desc">
+                <strong>{TOUR_CHAPTERS[activeChapter].title}:</strong>{" "}
+                {TOUR_CHAPTERS[activeChapter].description}
+              </p>
+            </div>
+          )}
+          <div className="modal-cta-footer">
+            <a
+              href="#apply"
+              className="btn btn-red btn-lg full-width"
+              onClick={() => {
+                setTourModalOpen(false);
+                applyWithPrefill();
+              }}
+            >
+              Liked what you saw? Apply for a Factory Visit
+            </a>
+          </div>
+        </Modal>
+      )}
+
+      {mockupModalOpen && (
+        <Modal
+          title="Get this jar mockup on WhatsApp"
+          onClose={() => setMockupModalOpen(false)}
+        >
+          <span className="hero-kicker">MOCKUP LEAD</span>
+          <h2>Get Your Jar Mockup on WhatsApp</h2>
+          <p>
+            Enter your name and WhatsApp number to receive your{" "}
+            <strong>{brand === "YOUR BRAND" ? "custom" : brand}</strong> {product}{" "}
+            ({flavour}) mockup image.
+          </p>
+
+          <form className="modal-form" onSubmit={handleSendMockup}>
+            <div className="form-group">
+              <label htmlFor="mockup-name">Your Name *</label>
+              <input id="mockup-name" name="name" required autoComplete="name" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="mockup-phone">WhatsApp Number *</label>
+              <input
+                id="mockup-phone"
+                name="phone"
+                type="tel"
+                required
+                placeholder="+91 98765 43210"
+                autoComplete="tel"
+              />
+            </div>
+            <button type="submit" className="btn btn-green btn-lg full-width">
+              <Icon name="whatsapp" size={18} />
+              Send Mockup to My WhatsApp
+            </button>
+          </form>
+
+          {mockupMessage && (
+            <p className="modal-status-msg" role="status">
+              {mockupMessage}
+            </p>
+          )}
+
+          <div className="modal-divider" />
+
+          <div className="modal-secondary-actions">
+            <button
+              type="button"
+              className="btn btn-outline full-width"
+              onClick={() => {
+                downloadFile(
+                  getJarMarkup(),
+                  "gomzi-brand-mockup.svg",
+                  "image/svg+xml",
+                );
+                track("mockup_downloaded");
+              }}
+            >
+              <Icon name="download" size={17} />
+              Download Mockup SVG
+            </button>
+            <a
+              href="#apply"
+              className="btn btn-red full-width"
+              onClick={() => {
+                setMockupModalOpen(false);
+                applyWithPrefill();
+              }}
+            >
+              Make it real at our factory → Apply
+            </a>
+          </div>
+        </Modal>
+      )}
+
+      {privacyOpen && (
+        <Modal title="Privacy Policy" onClose={() => setPrivacyOpen(false)}>
+          <span className="hero-kicker">PRIVACY &amp; DATA PROTECTION</span>
+          <h2>Privacy Notice</h2>
+          <p>
+            Your application details are used strictly to screen your factory visit
+            request, coordinate your visit, and send WhatsApp/email updates you
+            consent to receive.
+          </p>
+          <p>
+            Unsent form drafts stay in your browser tab&apos;s session storage only.
+            Other clients&apos; brands are never shown without written permission.
+          </p>
+          <p>
+            To update or delete your information, email{" "}
+            <a href={`mailto:${config.email}`}>{config.email}</a>.
+          </p>
+          {config.privacyUrl && (
+            <a
+              href={config.privacyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline"
+            >
+              Read Full Privacy Policy
+            </a>
+          )}
+        </Modal>
+      )}
+
+      {exitOpen && (
+        <Modal
+          title="Not ready to visit yet?"
+          onClose={() => setExitOpen(false)}
+        >
+          <span className="hero-kicker">STILL EXPLORING?</span>
+          <h2>Not ready to visit? Watch the 3-min virtual tour</h2>
+          <p>
+            See inside our Surat facility or message our team on WhatsApp to ask
+            questions before deciding to visit.
+          </p>
+          <div className="modal-secondary-actions">
+            <button
+              type="button"
+              className="btn btn-red btn-lg full-width"
+              onClick={() => {
+                setExitOpen(false);
+                setTourModalOpen(true);
+                track("video_play", { source: "exit_popup" });
+              }}
+            >
+              <Icon name="play" size={16} />
+              Watch the Virtual Tour
+            </button>
+            <a
+              href={getWhatsappHref()}
+              className="btn btn-green btn-lg full-width"
+              target={config.whatsappNumber ? "_blank" : undefined}
+              rel={config.whatsappNumber ? "noopener noreferrer" : undefined}
+              onClick={() =>
+                track(config.whatsappNumber ? "whatsapp_click" : "email_click")
+              }
+            >
+              <Icon name={config.whatsappNumber ? "whatsapp" : "mail"} size={18} />
+              {contactButtonLabel}
+            </a>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
