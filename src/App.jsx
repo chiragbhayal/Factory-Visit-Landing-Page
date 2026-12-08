@@ -259,7 +259,6 @@ export default function App() {
   const [mockupModalOpen, setMockupModalOpen] = useState(false);
   const [mockupMessage, setMockupMessage] = useState("");
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [exitOpen, setExitOpen] = useState(false);
 
   const savedDraft = useRef(safeRead("gomzi-visit-draft", localStorage));
   const [hasSavedDraft, setHasSavedDraft] = useState(() =>
@@ -459,43 +458,6 @@ export default function App() {
     updateProgress();
     window.addEventListener("scroll", updateProgress, { passive: true });
     return () => window.removeEventListener("scroll", updateProgress);
-  }, []);
-
-  useEffect(() => {
-    const openOnce = () => {
-      if (safeRead("gomzi-exit-seen") || window.location.hash === "#apply") return;
-      safeSave("gomzi-exit-seen", true);
-      setExitOpen(true);
-    };
-
-    const onMouseLeave = (e) => {
-      if (
-        e.clientY <= 0 &&
-        window.scrollY > 650 &&
-        window.matchMedia("(pointer: fine)").matches
-      ) {
-        openOnce();
-      }
-    };
-
-    let prevY = window.scrollY;
-    const onScroll = () => {
-      if (
-        window.scrollY > 1800 &&
-        prevY - window.scrollY > 120 &&
-        window.matchMedia("(pointer: coarse)").matches
-      ) {
-        openOnce();
-      }
-      prevY = window.scrollY;
-    };
-
-    document.addEventListener("mouseleave", onMouseLeave);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      document.removeEventListener("mouseleave", onMouseLeave);
-      window.removeEventListener("scroll", onScroll);
-    };
   }, []);
 
   const updateField = (key, value) => {
@@ -814,17 +776,6 @@ export default function App() {
                 >
                   Apply for a Factory Visit
                 </a>
-                <button
-                  type="button"
-                  className="btn btn-green btn-lg"
-                  onClick={() => {
-                    setTourModalOpen(true);
-                    track("video_play", { source: "hero_virtual_tour" });
-                  }}
-                >
-                  <Icon name="play" size={16} />
-                  Watch Virtual Tour
-                </button>
               </div>
 
               <p className="hero-batch-line">
@@ -1753,45 +1704,6 @@ export default function App() {
         </Modal>
       )}
 
-      {exitOpen && (
-        <Modal
-          title="Not ready to visit yet?"
-          onClose={() => setExitOpen(false)}
-        >
-          <span className="hero-kicker">STILL EXPLORING?</span>
-          <h2>Not ready to visit? Watch the 3-min virtual tour</h2>
-          <p>
-            See inside our Surat facility or message our team on WhatsApp to ask
-            questions before deciding to visit.
-          </p>
-          <div className="modal-secondary-actions">
-            <button
-              type="button"
-              className="btn btn-red btn-lg full-width"
-              onClick={() => {
-                setExitOpen(false);
-                setTourModalOpen(true);
-                track("video_play", { source: "exit_popup" });
-              }}
-            >
-              <Icon name="play" size={16} />
-              Watch the Virtual Tour
-            </button>
-            <a
-              href={getWhatsappHref()}
-              className="btn btn-green btn-lg full-width"
-              target={config.whatsappNumber ? "_blank" : undefined}
-              rel={config.whatsappNumber ? "noopener noreferrer" : undefined}
-              onClick={() =>
-                track(config.whatsappNumber ? "whatsapp_click" : "email_click")
-              }
-            >
-              <Icon name={config.whatsappNumber ? "whatsapp" : "mail"} size={18} />
-              {contactButtonLabel}
-            </a>
-          </div>
-        </Modal>
-      )}
     </>
   );
 }
