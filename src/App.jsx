@@ -56,8 +56,8 @@ const TOUR_CHAPTERS = [
     title: "Live Flavour & Mixability Tasting Bar",
     description:
       "Sample real whey concentrate, isolate, and signature flavours side by side with our R&D formulation team.",
-    image: "/images/packaging-filling-line.webp",
-    alt: "Finished supplement jars on the inspection and tasting line",
+    image: "/images/tour-tasting-lab-sampling-v2.jpg",
+    alt: "Formulation specialists measuring whey protein powder and inspecting a sample in the lab",
   },
 ];
 
@@ -1094,7 +1094,7 @@ export default function App() {
                     controls
                     playsInline
                     preload="none"
-                    poster="/images/packaging-filling-line.webp"
+                    poster="/images/process-packaging-new.jpg"
                     onPlay={() => track("video_play", { source: "reveal_reel", progress: "start" })}
                     onTimeUpdate={(e) => handleVideoProgress("reveal_reel", e.currentTarget)}
                     onEnded={(e) => handleVideoProgress("reveal_reel", e.currentTarget)}
