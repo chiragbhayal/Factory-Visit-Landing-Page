@@ -50,6 +50,9 @@ export default function ApplicationForm({
   otpBusy,
   otpMessage,
   formHeadingRef,
+  hasSavedDraft = false,
+  onDismissDraft,
+  onDiscardDraft,
   onUpdate,
   onVerifyPhone,
   onChangeStep,
@@ -208,6 +211,33 @@ export default function ApplicationForm({
               </div>
             ) : (
               <form onSubmit={onSubmit} noValidate>
+                {hasSavedDraft && (
+                  <div className="draft-resume-banner" role="status">
+                    <div>
+                      <strong>Continue your application</strong>
+                      <span>
+                        {" "}
+                        · Saved progress at Step {step + 1} of 3
+                      </span>
+                    </div>
+                    <div className="draft-resume-actions">
+                      <button
+                        type="button"
+                        className="inline-link-btn"
+                        onClick={onDismissDraft}
+                      >
+                        Keep editing
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-link-btn"
+                        onClick={onDiscardDraft}
+                      >
+                        Start fresh
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="progress-header">
                   <span className="progress-title">Factory Visit Application</span>
                   <span className="progress-step-badge">Step {step + 1} of 3</span>

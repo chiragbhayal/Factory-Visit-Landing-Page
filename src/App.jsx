@@ -81,21 +81,21 @@ const PROCESS_STEPS = [
     label: "Blending & flavours",
     title: "Homogeneous Cleanroom Mixing",
     text: "Explore flavour systems, sweetener balance, instantization, and mixability optimization with our chemists.",
-    image: "/images/process-blending-flavours.webp",
+    image: "/images/process-blending-new.jpg",
   },
   {
     num: "04",
     label: "Filling & sealing",
     title: "Precision Auger Filling",
     text: "Follow automated jar dosing, weight checks, and induction sealing designed to lock in freshness.",
-    image: "/images/process-filling-sealing.webp",
+    image: "/images/process-filling-new.jpg",
   },
   {
     num: "05",
     label: "Label & packaging",
     title: "Compliance & Brand Finish",
     text: "Review FSSAI-compliant nutrition panels, jar formats, shrink sleeves, and label printing options.",
-    image: "/images/process-label-packaging.webp",
+    image: "/images/process-packaging-new.jpg",
   },
   {
     num: "06",
@@ -156,20 +156,42 @@ const track = (event, details = {}) => {
   window.dataLayer.push({ event, ...details });
 };
 
-const safeRead = (key) => {
+const safeRead = (key, storage = sessionStorage) => {
   try {
-    return JSON.parse(sessionStorage.getItem(key));
+    return JSON.parse(storage.getItem(key));
   } catch {
     return null;
   }
 };
 
-const safeSave = (key, value) => {
+const safeSave = (key, value, storage = sessionStorage) => {
   try {
-    sessionStorage.setItem(key, JSON.stringify(value));
+    storage.setItem(key, JSON.stringify(value));
   } catch {
     /* Storage disabled */
   }
+};
+
+const safeRemove = (key, storage = sessionStorage) => {
+  try {
+    storage.removeItem(key);
+  } catch {
+    /* Storage disabled */
+  }
+};
+
+const hasMeaningfulDraft = (draft) => {
+  if (!draft?.values) return false;
+  if ((draft.step || 0) > 0) return true;
+  const v = draft.values;
+  return Boolean(
+    v.name?.trim() ||
+      v.phone?.trim() ||
+      v.email?.trim() ||
+      v.brand?.trim() ||
+      v.city?.trim() ||
+      (Array.isArray(v.products) && v.products.length > 0),
+  );
 };
 
 function CountUpStat({ target, suffix = "", label }) {
@@ -230,7 +252,7 @@ export default function App() {
   const [brand, setBrand] = useState("YOUR BRAND");
   const [product, setProduct] = useState("Whey Protein");
   const [flavour, setFlavour] = useState("Chocolate");
-  const [jarColor, setJarColor] = useState("#1e293b");
+  const [jarColor, setJarColor] = useState("#f1f5f9");
   const [labelStyle, setLabelStyle] = useState("Signature");
 
   const [tourModalOpen, setTourModalOpen] = useState(false);
@@ -239,7 +261,10 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
 
-  const savedDraft = useRef(safeRead("gomzi-visit-draft"));
+  const savedDraft = useRef(safeRead("gomzi-visit-draft", localStorage));
+  const [hasSavedDraft, setHasSavedDraft] = useState(() =>
+    hasMeaningfulDraft(savedDraft.current),
+  );
   const [form, setForm] = useState({
     ...emptyApplication,
     ...savedDraft.current?.values,
@@ -260,10 +285,24 @@ export default function App() {
 
   const jarRef = useRef(null);
   const formHeadingRef = useRef(null);
+  const scrollProgressRef = useRef(null);
   const attribution = useRef(
     safeRead("gomzi-attribution") || getAttribution(window.location.search),
   );
   const mockupTracked = useRef(false);
+  const videoMilestonesRef = useRef(new Set());
+
+  const handleVideoProgress = (videoKey, videoEl) => {
+    if (!videoEl || !videoEl.duration || !Number.isFinite(videoEl.duration)) return;
+    const pct = (videoEl.currentTime / videoEl.duration) * 100;
+    [25, 50, 100].forEach((milestone) => {
+      const token = `${videoKey}:${milestone}`;
+      if (pct >= milestone && !videoMilestonesRef.current.has(token)) {
+        videoMilestonesRef.current.add(token);
+        track("video_play", { source: videoKey, progress: `${milestone}%` });
+      }
+    });
+  };
 
   useEffect(() => {
     fetch("/content.json", { signal: AbortSignal.timeout(10000) })
@@ -338,10 +377,10 @@ export default function App() {
   }, [config]);
 
   useEffect(() => {
-    if (!submitted) {
-      safeSave("gomzi-visit-draft", { values: form, step });
+    if (!submitted && !prepared) {
+      safeSave("gomzi-visit-draft", { values: form, step }, localStorage);
     }
-  }, [form, step, submitted]);
+  }, [form, step, submitted, prepared]);
 
   useEffect(() => {
     if (!config || typeof IntersectionObserver === "undefined") return;
@@ -360,6 +399,67 @@ export default function App() {
       .forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [config]);
+
+  useEffect(() => {
+    const updateProgress = () => {
+      if (!scrollProgressRef.current) return;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      scrollProgressRef.current.style.transform = `scaleX(${ratio})`;
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    return () => window.removeEventListener("scroll", updateProgress);
+  }, []);
+
+  useEffect(() => {
+    if (!config || typeof IntersectionObserver === "undefined") return;
+    const prefersReduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReduced) return;
+
+    const targets = document.querySelectorAll(
+      ".section-header, .value-card, .timeline-card, .same-day-card, .mockup-card, .tour-viewer-card, .before-after-card, .final-cta-box",
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
+    );
+
+    targets.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.95) {
+        el.classList.add("is-visible");
+      } else {
+        el.classList.add("reveal-ready");
+        observer.observe(el);
+      }
+    });
+
+    return () => observer.disconnect();
+  }, [config]);
+
+  useEffect(() => {
+    const updateProgress = () => {
+      if (!scrollProgressRef.current) return;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      scrollProgressRef.current.style.transform = `scaleX(${ratio})`;
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    return () => window.removeEventListener("scroll", updateProgress);
+  }, []);
 
   useEffect(() => {
     const openOnce = () => {
@@ -407,6 +507,19 @@ export default function App() {
       setOtpSent(false);
       setOtp("");
     }
+  };
+
+  const discardDraft = () => {
+    safeRemove("gomzi-visit-draft", localStorage);
+    setForm({ ...emptyApplication });
+    setStep(0);
+    setErrors({});
+    setSubmitError("");
+    setVerification(null);
+    setOtpSent(false);
+    setOtp("");
+    setOtpMessage("");
+    setHasSavedDraft(false);
   };
 
   const applyWithPrefill = (batchId) => {
@@ -560,11 +673,8 @@ export default function App() {
         );
       }
       setSubmitted(true);
-      try {
-        sessionStorage.removeItem("gomzi-visit-draft");
-      } catch {
-        /* Storage unavailable */
-      }
+      setHasSavedDraft(false);
+      safeRemove("gomzi-visit-draft", localStorage);
       track("form_submitted", {
         application_id: result.applicationId,
         lead_tag: result.leadTag || undefined,
@@ -627,10 +737,19 @@ export default function App() {
   const utmContent = (attribution.current.utm_content || "").toLowerCase();
   const heroHeadline =
     utmCampaign.includes("gym") || utmContent.includes("gym")
-      ? "Launch Your Gym's Own Protein Brand. Come See How It's Made."
+      ? {
+          main: "Launch Your Gym's Own Protein Brand.",
+          accent: "Come See How It's Made.",
+        }
       : utmCampaign.includes("influencer") || utmCampaign.includes("creator")
-        ? "Turn Your Audience Into Your Own Supplement Brand."
-        : "Your Protein Brand Starts Here. Come See How It's Made.";
+        ? {
+            main: "Turn Your Audience Into",
+            accent: "Your Own Supplement Brand.",
+          }
+        : {
+            main: "Your Protein Brand Starts Here.",
+            accent: "Come See How It's Made.",
+          };
 
   if (configError) {
     return (
@@ -667,6 +786,7 @@ export default function App() {
 
   return (
     <>
+      <div className="scroll-progress-bar" ref={scrollProgressRef} aria-hidden="true" />
       <Header onApply={() => applyWithPrefill()} />
 
       <main id="main">
@@ -677,7 +797,10 @@ export default function App() {
               <span className="hero-kicker">
                 SURAT FACTORY VISIT · BY APPLICATION ONLY
               </span>
-              <h1>{heroHeadline}</h1>
+              <h1>
+                {heroHeadline.main}{" "}
+                <span className="headline-accent">{heroHeadline.accent}</span>
+              </h1>
               <p className="hero-subtitle">
                 Visit our Surat factory, taste and test real whey, and leave with
                 your own branded jar — by application only.
@@ -740,7 +863,7 @@ export default function App() {
               )}
               <div className="hero-media-badge">
                 <Icon name="pin" size={15} />
-                <span>See it. Taste it. Leave with your own brand.</span>
+                <span>Inside the Gomzi facility <small>Surat, Gujarat / India</small></span>
               </div>
             </div>
           </div>
@@ -802,6 +925,10 @@ export default function App() {
             setMockupMessage("");
             setMockupModalOpen(true);
           }}
+          onDownloadMockup={() => {
+            downloadFile(getJarMarkup(), "gomzi-brand-mockup.svg", "image/svg+xml");
+            track("mockup_downloaded");
+          }}
           onApplyWithBrand={() => applyWithPrefill()}
           onTrackUsed={handleTrackMockup}
         />
@@ -835,7 +962,9 @@ export default function App() {
                       controls
                       preload="none"
                       poster="/images/cleanroom-manufacturing.webp"
-                      onPlay={() => track("video_play", { progress: "start" })}
+                      onPlay={() => track("video_play", { source: "virtual_tour", progress: "start" })}
+                      onTimeUpdate={(e) => handleVideoProgress("virtual_tour", e.currentTarget)}
+                      onEnded={(e) => handleVideoProgress("virtual_tour", e.currentTarget)}
                     >
                       <source src={config.virtualTourVideoUrl} />
                     </video>
@@ -844,6 +973,7 @@ export default function App() {
               ) : (
                 <figure className="tour-photo-frame">
                   <img
+                    key={TOUR_CHAPTERS[activeChapter].id}
                     src={TOUR_CHAPTERS[activeChapter].image}
                     alt={TOUR_CHAPTERS[activeChapter].alt}
                     width="1330"
@@ -909,6 +1039,7 @@ export default function App() {
               <div className="journey-sticky-col">
                 <div className="journey-visual-card">
                   <img
+                    key={PROCESS_STEPS[activeProcess].num}
                     src={PROCESS_STEPS[activeProcess].image}
                     alt={PROCESS_STEPS[activeProcess].label}
                     width="800"
@@ -1013,7 +1144,9 @@ export default function App() {
                     playsInline
                     preload="none"
                     poster="/images/packaging-filling-line.webp"
-                    onPlay={() => track("video_play", { source: "reveal_reel" })}
+                    onPlay={() => track("video_play", { source: "reveal_reel", progress: "start" })}
+                    onTimeUpdate={(e) => handleVideoProgress("reveal_reel", e.currentTarget)}
+                    onEnded={(e) => handleVideoProgress("reveal_reel", e.currentTarget)}
                   >
                     <source src={config.revealVideoUrl} />
                   </video>
@@ -1099,13 +1232,32 @@ export default function App() {
         </section>
 
         {/* ==================== 9. TESTIMONIALS & BRANDS LAUNCHED ==================== */}
-        {(config.testimonials?.length > 0 || config.clientBrands?.length > 0) && (
+        {(config.testimonials?.length > 0 ||
+          config.beforeAfterStories?.length > 0 ||
+          config.clientBrands?.length > 0) && (
           <section className="section alt-bg">
             <div className="container">
               <div className="section-header">
                 <span className="hero-kicker center-kicker">SOCIAL PROOF</span>
                 <h2>Founders Who Visited &amp; Launched</h2>
               </div>
+
+              {config.beforeAfterStories?.length > 0 && (
+                <div className="before-after-grid">
+                  {config.beforeAfterStories.map((story) => (
+                    <article
+                      key={`${story.brand}-${story.visited}`}
+                      className="before-after-card"
+                    >
+                      <span className="benefit-tag">
+                        Visited in {story.visited} → Launched in {story.launched}
+                      </span>
+                      <h3>{story.brand}</h3>
+                      {story.summary && <p>{story.summary}</p>}
+                    </article>
+                  ))}
+                </div>
+              )}
 
               {config.testimonials?.length > 0 && (
                 <div className="value-grid">
@@ -1267,6 +1419,9 @@ export default function App() {
           otpBusy={otpBusy}
           otpMessage={otpMessage}
           formHeadingRef={formHeadingRef}
+          hasSavedDraft={hasSavedDraft}
+          onDismissDraft={() => setHasSavedDraft(false)}
+          onDiscardDraft={discardDraft}
           onUpdate={updateField}
           onVerifyPhone={handleVerifyPhone}
           onChangeStep={changeStep}
@@ -1444,7 +1599,14 @@ export default function App() {
                   allowFullScreen
                 />
               ) : (
-                <video controls autoPlay playsInline>
+                <video
+                  controls
+                  autoPlay
+                  playsInline
+                  onPlay={() => track("video_play", { source: "tour_modal", progress: "start" })}
+                  onTimeUpdate={(e) => handleVideoProgress("tour_modal", e.currentTarget)}
+                  onEnded={(e) => handleVideoProgress("tour_modal", e.currentTarget)}
+                >
                   <source src={config.virtualTourVideoUrl} />
                 </video>
               )}
