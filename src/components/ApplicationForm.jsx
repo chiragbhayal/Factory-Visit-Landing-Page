@@ -595,7 +595,7 @@ export default function ApplicationForm({
             <div className="contact-info-card">
               <h3>See It. Taste It. Own It.</h3>
               <p>
-                Spend four guided days at our Surat facility with R&amp;D chemists,
+                Spend a guided day at our Surat facility with R&amp;D chemists,
                 flavour technologists, and production specialists.
               </p>
             </div>

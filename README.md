@@ -14,7 +14,7 @@ Open the local URL printed by Vite. `/`, `/factory-visit`, and `/visit` serve th
 ## Included
 
 - Responsive branded landing page with reference website logo and WebP facility images.
-- Sticky header, mobile application bar, factory photo walkthrough, six-step process journey, four-day visit outline, brand concept, audience guidance, batch area, FAQs and contact footer.
+- Sticky header, mobile application bar, factory photo walkthrough, six-step process journey, one-day visit outline, brand concept, audience guidance, batch area, FAQs and contact footer.
 - Live SVG jar preview: brand name, product, flavour, five colours and three label styles. Download works without a service.
 - Three-step application, inline validation, Indian phone validation, per-tab draft recovery, product choices, preferred and alternate dates, consent, optional OTP integration, and email/download fallback.
 - First-touch campaign capture in session storage and `dataLayer` events without visitor contact details.

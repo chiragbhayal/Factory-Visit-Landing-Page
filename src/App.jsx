@@ -108,38 +108,38 @@ const PROCESS_STEPS = [
 
 const VISIT_TIMELINE = [
   {
-    day: "01",
+    time: "10:00 AM",
     icon: "factory",
-    theme: "Discover the facility",
+    theme: "Session 01 · Discover the facility",
     title: "Meet the team. See the process.",
-    description: "Start with a guided factory walkthrough and follow the path from incoming whey to controlled production.",
+    description: "Begin with a welcome and guided walkthrough, following the path from incoming whey to controlled production.",
     highlights: ["Welcome & orientation", "Manufacturing floor tour"],
     takeaway: "See how your product could be made",
   },
   {
-    day: "02",
+    time: "11:30 AM",
     icon: "flask",
-    theme: "Understand the standards",
+    theme: "Session 02 · Understand the standards",
     title: "Explore quality & R&D.",
-    description: "Step into the lab to discuss ingredient checks, formulation decisions and the quality process behind each batch.",
+    description: "Discuss ingredient checks, formulation decisions and the quality process behind each batch with the team.",
     highlights: ["Ingredient & COA discussion", "Lab and quality overview"],
     takeaway: "Know the quality checkpoints",
   },
   {
-    day: "03",
+    time: "01:30 PM",
     icon: "leaf",
-    theme: "Shape the product",
+    theme: "Session 03 · Shape the product",
     title: "Taste, compare & refine.",
-    description: "Compare product formats, flavours and mixability with the formulation team to shape your first product brief.",
+    description: "Compare product formats, flavours and mixability to sharpen the direction of your first product brief.",
     highlights: ["Guided flavour tasting", "Product concept discussion"],
     takeaway: "Define your product direction",
   },
   {
-    day: "04",
+    time: "03:00 PM",
     icon: "jar",
-    theme: "Plan the launch",
+    theme: "Session 04 · Plan the launch",
     title: "See your brand take shape.",
-    description: "Explore packaging options, discuss quantities and costing, then review your branded jar concept and next steps.",
+    description: "Explore packaging, discuss quantities and costing, then review your branded jar concept and next steps.",
     highlights: ["Packaging & costing session", "Brand concept reveal"],
     takeaway: "Leave with a clearer launch plan",
   },
@@ -197,7 +197,7 @@ const DEFAULT_FAQS = [
   ],
   [
     "How long is the visit?",
-    "It is a four-day guided experience covering the manufacturing floor, QC lab, formulation and tasting, packaging, business discussion, and your branded jar concept. The detailed agenda is confirmed with your coordinator.",
+    "It is a one-day guided experience covering the manufacturing floor, QC lab, formulation and tasting, packaging, business discussion, and your branded jar concept. Your coordinator will confirm the detailed schedule.",
   ],
   [
     "Is there a fee?",
@@ -1170,26 +1170,26 @@ export default function App() {
           </div>
         </section>
 
-        {/* ==================== 6. FOUR-DAY VISIT PLAN ==================== */}
+        {/* ==================== 6. ONE-DAY VISIT PLAN ==================== */}
         <section className="section visit-plan-section">
           <div className="container">
             <div className="section-header">
-              <span className="hero-kicker center-kicker">FOUR DAYS. ONE CLEAR PATH FORWARD.</span>
-              <h2>Your 4-Day Factory Experience</h2>
+              <span className="hero-kicker center-kicker">ONE DAY. ONE CLEAR PATH FORWARD.</span>
+              <h2>Your 1-Day Factory Experience</h2>
               <p className="section-subtitle">
-                Move from a first look at the factory to a clearer product and launch
-                plan, with time to explore each stage properly.
+                Follow a focused day from factory walkthrough to product tasting,
+                packaging and a clearer launch plan.
               </p>
             </div>
 
             <div className="timeline-grid">
               {VISIT_TIMELINE.map((stop) => (
-                <article key={stop.day} className="value-card timeline-card">
+                <article key={stop.time} className="value-card timeline-card">
                   <div className="timeline-top">
                     <span className="timeline-icon">
                       <Icon name={stop.icon} size={22} />
                     </span>
-                    <span className="timeline-day">Day {stop.day}</span>
+                    <span className="timeline-day">{stop.time}</span>
                   </div>
                   <span className="timeline-step-label">{stop.theme}</span>
                   <h3>{stop.title}</h3>
@@ -1210,8 +1210,8 @@ export default function App() {
               ))}
             </div>
             <p className="timeline-note">
-              This is the programme outline. Your coordinator will confirm the
-              detailed schedule and batch dates before you travel.
+              Times are indicative. Your coordinator will confirm the day's
+              schedule and your batch date before you travel.
             </p>
           </div>
         </section>
@@ -1612,11 +1612,11 @@ export default function App() {
                 {
                   num: "03",
                   title: "Visit confirmed on WhatsApp",
-                  text: "Receive your batch start date, four-day schedule, factory address and coordinator contact.",
+                  text: "Receive your visit date, one-day schedule, factory address and coordinator contact.",
                 },
                 {
                   num: "04",
-                  title: "Your 4-day visit",
+                  title: "Your 1-day visit",
                   text: "Explore production, quality, formulation and packaging before reviewing your branded jar concept.",
                 },
               ].map((item) => (
