@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as Select from "@radix-ui/react-select";
 
 function Chevron({ up = false }) {
@@ -30,14 +30,32 @@ export default function SelectField({
   describedBy,
   placeholder = "Select an option",
 }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const searchRef = useRef(null);
   const items = options.map((option) =>
     typeof option === "string" ? { value: option, label: option } : option,
   );
+  const visibleItems = items.filter((option) =>
+    option.label.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const focusTimer = window.setTimeout(() => searchRef.current?.focus(), 0);
+    return () => window.clearTimeout(focusTimer);
+  }, [open]);
+
   return (
     <Select.Root
       name={id}
       value={value}
       onValueChange={(next) => onChange(next === "__clear__" ? "" : next)}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setSearch("");
+      }}
       required={required}
     >
       <Select.Trigger
@@ -61,11 +79,28 @@ export default function SelectField({
           sideOffset={7}
           collisionPadding={16}
         >
+          <div className="dropdown-search-wrap">
+            <input
+              ref={searchRef}
+              className="dropdown-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key.length === 1 || ["Backspace", "Delete"].includes(event.key)) {
+                  event.stopPropagation();
+                }
+              }}
+              placeholder="Search..."
+              aria-label={`Search ${id} options`}
+              autoComplete="off"
+            />
+          </div>
           <Select.ScrollUpButton className="dropdown-scroll">
             <Chevron up />
           </Select.ScrollUpButton>
           <Select.Viewport className="dropdown-options">
-            {clearable && (
+            {clearable && !search && (
               <Select.Item
                 value="__clear__"
                 className="dropdown-option dropdown-clear"
@@ -73,7 +108,7 @@ export default function SelectField({
                 <Select.ItemText>Clear selection</Select.ItemText>
               </Select.Item>
             )}
-            {items.map((option) => (
+            {visibleItems.map((option) => (
               <Select.Item
                 key={option.value}
                 value={option.value}
@@ -97,6 +132,11 @@ export default function SelectField({
                 </Select.ItemIndicator>
               </Select.Item>
             ))}
+            {visibleItems.length === 0 && (
+              <div className="dropdown-empty" role="status">
+                No matching options
+              </div>
+            )}
           </Select.Viewport>
           <Select.ScrollDownButton className="dropdown-scroll">
             <Chevron />

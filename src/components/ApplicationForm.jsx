@@ -437,7 +437,7 @@ export default function ApplicationForm({
                         <div className="full-span">
                           {renderSelect(
                             "batch",
-                            "Preferred batch date",
+                            "Preferred batch start date",
                             openBatches.map((b) => ({
                               value: b.id,
                               label: `${dateLabel(b.date)} (${b.seatsLeft} of ${b.capacity} seats left)`,
@@ -467,12 +467,12 @@ export default function ApplicationForm({
                     ) : (
                       <>
                         <div className="form-info-banner full-span">
-                          Select your preferred visit date below — our team will confirm
+                          Select your preferred start date below — our team will confirm
                           the nearest open batch on your call.
                         </div>
                         <div className="form-group full-span">
                           <label htmlFor="batch">
-                            Preferred visit date <span className="req-star">*</span>
+                            Preferred start date <span className="req-star">*</span>
                           </label>
                           <input
                             id="batch"
@@ -488,8 +488,8 @@ export default function ApplicationForm({
                             </span>
                           )}
                         </div>
-                        {renderField("alternate1", "Alternate date 1 (optional)", "date")}
-                        {renderField("alternate2", "Alternate date 2 (optional)", "date")}
+                        {renderField("alternate1", "Alternate start date 1 (optional)", "date")}
+                        {renderField("alternate2", "Alternate start date 2 (optional)", "date")}
                       </>
                     )}
 
@@ -595,7 +595,7 @@ export default function ApplicationForm({
             <div className="contact-info-card">
               <h3>See It. Taste It. Own It.</h3>
               <p>
-                Spend one dedicated day at our Surat facility with R&amp;D chemists,
+                Spend four guided days at our Surat facility with R&amp;D chemists,
                 flavour technologists, and production specialists.
               </p>
             </div>
@@ -604,7 +604,7 @@ export default function ApplicationForm({
               <h3>Application Screening</h3>
               <p>
                 Every visit request is reviewed within 24 hours. Confirmed visitors
-                receive batch timing, point-of-contact details, and arrival
+                receive their batch schedule, point-of-contact details, and arrival
                 instructions on WhatsApp.
               </p>
             </div>

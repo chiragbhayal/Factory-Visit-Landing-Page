@@ -63,7 +63,7 @@ export function validateStep(step, values, batches = []) {
     require("brandReady", "Brand readiness");
   }
   if (step === 2) {
-    require("batch", "Preferred visit date");
+    require("batch", "Preferred start date");
     if (
       batches.length &&
       !batches.some(
@@ -77,7 +77,7 @@ export function validateStep(step, values, batches = []) {
       values.batch &&
       !/^\d{4}-\d{2}-\d{2}$/.test(values.batch)
     )
-      errors.batch = "Choose a preferred visit date.";
+      errors.batch = "Choose a preferred start date.";
     if (batches.length) {
       for (const key of ["alternate1", "alternate2"]) {
         if (

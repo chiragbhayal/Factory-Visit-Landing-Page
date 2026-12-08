@@ -107,13 +107,87 @@ const PROCESS_STEPS = [
 ];
 
 const VISIT_TIMELINE = [
-  { time: "10:00 AM", icon: "users", title: "Welcome" },
-  { time: "10:30 AM", icon: "factory", title: "Factory walk" },
-  { time: "11:30 AM", icon: "flask", title: "Lab demo" },
-  { time: "12:30 PM", icon: "leaf", title: "Taste-testing bar" },
-  { time: "01:30 PM", icon: "utensils", title: "Lunch with the team" },
-  { time: "02:30 PM", icon: "chat", title: "Business & costing session" },
-  { time: "04:00 PM", icon: "jar", title: "Your brand reveal" },
+  {
+    day: "01",
+    icon: "factory",
+    theme: "Discover the facility",
+    title: "Meet the team. See the process.",
+    description: "Start with a guided factory walkthrough and follow the path from incoming whey to controlled production.",
+    highlights: ["Welcome & orientation", "Manufacturing floor tour"],
+    takeaway: "See how your product could be made",
+  },
+  {
+    day: "02",
+    icon: "flask",
+    theme: "Understand the standards",
+    title: "Explore quality & R&D.",
+    description: "Step into the lab to discuss ingredient checks, formulation decisions and the quality process behind each batch.",
+    highlights: ["Ingredient & COA discussion", "Lab and quality overview"],
+    takeaway: "Know the quality checkpoints",
+  },
+  {
+    day: "03",
+    icon: "leaf",
+    theme: "Shape the product",
+    title: "Taste, compare & refine.",
+    description: "Compare product formats, flavours and mixability with the formulation team to shape your first product brief.",
+    highlights: ["Guided flavour tasting", "Product concept discussion"],
+    takeaway: "Define your product direction",
+  },
+  {
+    day: "04",
+    icon: "jar",
+    theme: "Plan the launch",
+    title: "See your brand take shape.",
+    description: "Explore packaging options, discuss quantities and costing, then review your branded jar concept and next steps.",
+    highlights: ["Packaging & costing session", "Brand concept reveal"],
+    takeaway: "Leave with a clearer launch plan",
+  },
+];
+
+const VISIT_PREP = [
+  {
+    number: "01",
+    title: "Know your customer",
+    text: "Think about who you want to serve: first-time gym members, serious athletes, or everyday wellness buyers.",
+  },
+  {
+    number: "02",
+    title: "Bring your references",
+    text: "Save a few products, flavours, or pack designs you like. They give the team a clearer starting point for discussion.",
+  },
+  {
+    number: "03",
+    title: "List your questions",
+    text: "Write down what you want to understand about ingredients, testing, packaging, quantities, and timelines.",
+  },
+];
+
+const VISIT_DISCUSSIONS = [
+  {
+    number: "01 / PRODUCT",
+    title: "Find your product direction",
+    text: "Compare concentrate, isolate, and other formats against the customer you want to reach. Discuss the ingredients and product claims that matter to your concept.",
+    prompt: "What should make your first product different?",
+  },
+  {
+    number: "02 / EXPERIENCE",
+    title: "Taste before you decide",
+    text: "Talk through flavour profiles, sweetness, texture, and mixability. A product people enjoy using is easier to build a brand around.",
+    prompt: "What should the first sip feel like?",
+  },
+  {
+    number: "03 / PACKAGING",
+    title: "Picture it on the shelf",
+    text: "Explore jar formats, label space, and the information your customer needs to see. Use the live mockup to make your ideas more concrete.",
+    prompt: "What will someone notice first?",
+  },
+  {
+    number: "04 / LAUNCH",
+    title: "Plan the next conversation",
+    text: "Bring your target price and launch goals into the costing discussion. Leave with clearer questions for your team and the next steps to confirm.",
+    prompt: "What needs to be decided before production?",
+  },
 ];
 
 const DEFAULT_FAQS = [
@@ -123,7 +197,7 @@ const DEFAULT_FAQS = [
   ],
   [
     "How long is the visit?",
-    "It is a focused one-day guided experience covering the manufacturing floor, QC lab, tasting bar, business discussion, and your branded jar reveal.",
+    "It is a four-day guided experience covering the manufacturing floor, QC lab, formulation and tasting, packaging, business discussion, and your branded jar concept. The detailed agenda is confirmed with your coordinator.",
   ],
   [
     "Is there a fee?",
@@ -148,6 +222,14 @@ const DEFAULT_FAQS = [
   [
     "What if I miss my slot?",
     "Please inform your coordinator as early as possible so your seat can be released. Rescheduling is subject to upcoming batch availability and approval.",
+  ],
+  [
+    "What should I prepare before visiting?",
+    "Bring a rough idea of your target customer, product type, preferred flavours, packaging references and the questions you want to ask. You do not need a finished brand identity to have a useful discussion.",
+  ],
+  [
+    "Can I compare flavours and product formats?",
+    "The visit programme includes a guided tasting and product concept discussion. Share the formats and flavours you are interested in during your screening call so the team can plan your session.",
   ],
 ];
 
@@ -247,6 +329,11 @@ export default function App() {
   const [configError, setConfigError] = useState(false);
 
   const [activeChapter, setActiveChapter] = useState(0);
+  const [tourInView, setTourInView] = useState(false);
+  const [tourCycleNonce, setTourCycleNonce] = useState(0);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false,
+  );
   const [activeProcess, setActiveProcess] = useState(0);
 
   const [brand, setBrand] = useState("YOUR BRAND");
@@ -301,6 +388,12 @@ export default function App() {
         track("video_play", { source: videoKey, progress: `${milestone}%` });
       }
     });
+  };
+
+  const selectTourChapter = (index, chapter) => {
+    setActiveChapter(index);
+    setTourCycleNonce((value) => value + 1);
+    track("factory_photo_selected", { chapter });
   };
 
   useEffect(() => {
@@ -398,6 +491,52 @@ export default function App() {
       .forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [config]);
+
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!media) return;
+    const onChange = () => setPrefersReducedMotion(media.matches);
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!config) return;
+    const tour = document.getElementById("tour");
+    if (!tour) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setTourInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setTourInView(entry.isIntersecting),
+      { threshold: 0.15 },
+    );
+    observer.observe(tour);
+    return () => observer.disconnect();
+  }, [config]);
+
+  useEffect(() => {
+    if (
+      !config ||
+      config.virtualTourVideoUrl ||
+      prefersReducedMotion ||
+      (!tourInView && !tourModalOpen)
+    ) return;
+
+    const interval = window.setInterval(() => {
+      if (!document.hidden) {
+        setActiveChapter((index) => (index + 1) % TOUR_CHAPTERS.length);
+      }
+    }, 2500);
+    return () => window.clearInterval(interval);
+  }, [config, prefersReducedMotion, tourInView, tourModalOpen, tourCycleNonce]);
+
+  useEffect(() => {
+    if (!config || config.virtualTourVideoUrl || (!tourInView && !tourModalOpen)) return;
+    const nextImage = new Image();
+    nextImage.src = TOUR_CHAPTERS[(activeChapter + 1) % TOUR_CHAPTERS.length].image;
+  }, [config, activeChapter, tourInView, tourModalOpen]);
 
   useEffect(() => {
     const updateProgress = () => {
@@ -809,7 +948,7 @@ export default function App() {
                   width="1330"
                   height="764"
                   loading="eager"
-                  fetchPriority="high"
+                  fetchpriority="high"
                 />
               )}
               <div className="hero-media-badge">
@@ -938,26 +1077,25 @@ export default function App() {
                 </figure>
               )}
 
-              <div
-                className="chapter-tabs"
-                role="tablist"
-                aria-label="Factory tour chapters"
-              >
-                {TOUR_CHAPTERS.map((chapter, idx) => (
-                  <button
-                    key={chapter.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeChapter === idx}
-                    className={`filter-tab${activeChapter === idx ? " active" : ""}`}
-                    onClick={() => {
-                      setActiveChapter(idx);
-                      track("factory_photo_selected", { chapter: chapter.label });
-                    }}
-                  >
-                    {chapter.label}
-                  </button>
-                ))}
+              <div className="tour-controls-row">
+                <div
+                  className="chapter-tabs"
+                  role="tablist"
+                  aria-label="Factory tour chapters"
+                >
+                  {TOUR_CHAPTERS.map((chapter, idx) => (
+                    <button
+                      key={chapter.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeChapter === idx}
+                      className={`filter-tab${activeChapter === idx ? " active" : ""}`}
+                      onClick={() => selectTourChapter(idx, chapter.label)}
+                    >
+                      {chapter.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -1032,31 +1170,98 @@ export default function App() {
           </div>
         </section>
 
-        {/* ==================== 6. YOUR VISIT DAY TIMELINE ==================== */}
-        <section className="section">
+        {/* ==================== 6. FOUR-DAY VISIT PLAN ==================== */}
+        <section className="section visit-plan-section">
           <div className="container">
             <div className="section-header">
-              <span className="hero-kicker center-kicker">ONE DAY. EVERYTHING YOU NEED TO LAUNCH.</span>
-              <h2>Your Visit Day Timeline</h2>
+              <span className="hero-kicker center-kicker">FOUR DAYS. ONE CLEAR PATH FORWARD.</span>
+              <h2>Your 4-Day Factory Experience</h2>
               <p className="section-subtitle">
-                A structured, full-day experience with our formulation team — from
-                your morning welcome to your live jar reveal.
+                Move from a first look at the factory to a clearer product and launch
+                plan, with time to explore each stage properly.
               </p>
             </div>
 
             <div className="timeline-grid">
-              {VISIT_TIMELINE.map((stop, idx) => (
-                <div key={stop.title} className="value-card timeline-card">
+              {VISIT_TIMELINE.map((stop) => (
+                <article key={stop.day} className="value-card timeline-card">
                   <div className="timeline-top">
                     <span className="timeline-icon">
-                      <Icon name={stop.icon} size={20} />
+                      <Icon name={stop.icon} size={22} />
                     </span>
-                    <span className="timeline-time">{stop.time}</span>
+                    <span className="timeline-day">Day {stop.day}</span>
                   </div>
-                  <span className="timeline-step-label">Stop 0{idx + 1}</span>
+                  <span className="timeline-step-label">{stop.theme}</span>
                   <h3>{stop.title}</h3>
-                </div>
+                  <p className="timeline-description">{stop.description}</p>
+                  <ul className="timeline-highlights">
+                    {stop.highlights.map((highlight) => (
+                      <li key={highlight}>
+                        <Icon name="check" size={15} />
+                        <span>{highlight}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="timeline-takeaway">
+                    <span>Your takeaway</span>
+                    <strong>{stop.takeaway}</strong>
+                  </div>
+                </article>
               ))}
+            </div>
+            <p className="timeline-note">
+              This is the programme outline. Your coordinator will confirm the
+              detailed schedule and batch dates before you travel.
+            </p>
+          </div>
+        </section>
+
+        {/* ==================== PREPARE FOR THE VISIT ==================== */}
+        <section className="section visit-prep-section" id="prepare">
+          <div className="container">
+            <div className="section-header">
+              <span className="hero-kicker center-kicker">MAKE EVERY CONVERSATION COUNT</span>
+              <h2>Come with an idea. Leave with a sharper plan.</h2>
+              <p className="section-subtitle">
+                You do not need every answer before you arrive. A few clear questions
+                will help you use your time with the factory and formulation team well.
+              </p>
+            </div>
+
+            <div className="visit-prep-layout">
+              <div className="visit-prep-intro">
+                <span className="visit-prep-overline">BEFORE YOU ARRIVE</span>
+                <h3>Three things worth thinking through.</h3>
+                <p>
+                  Treat this as a working session for your brand. These simple
+                  starting points make the discussions more relevant to your goals.
+                </p>
+                <div className="visit-prep-checklist">
+                  {VISIT_PREP.map((item) => (
+                    <div className="visit-prep-check" key={item.number}>
+                      <span>{item.number}</span>
+                      <div>
+                        <strong>{item.title}</strong>
+                        <p>{item.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="visit-discussion-grid">
+                {VISIT_DISCUSSIONS.map((item) => (
+                  <article className="visit-discussion-card" key={item.number}>
+                    <span className="visit-discussion-number">{item.number}</span>
+                    <h3>{item.title}</h3>
+                    <p>{item.text}</p>
+                    <div className="visit-discussion-prompt">
+                      <span>A question to bring</span>
+                      <strong>{item.prompt}</strong>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -1066,7 +1271,7 @@ export default function App() {
           <div className="container">
             <div className="same-day-card">
               <div className="same-day-copy">
-                <span className="hero-kicker">YOUR BRAND, SAME DAY</span>
+                <span className="hero-kicker">YOUR BRAND BY THE END OF YOUR VISIT</span>
                 <h2>
                   Arrive with an idea. Leave with your own branded jar.
                 </h2>
@@ -1267,7 +1472,7 @@ export default function App() {
               <span className="hero-kicker center-kicker">LIMITED SEATS PER BATCH</span>
               <h2>Next Visit Batches</h2>
               <p className="section-subtitle">
-                Click an open batch below to pre-select your preferred visit date in
+                Click an open batch below to pre-select your preferred start date in
                 the application form.
               </p>
             </div>
@@ -1334,7 +1539,7 @@ export default function App() {
                 <div>
                   <h3>Next batch dates are updated by our team</h3>
                   <p>
-                    Submit your application with your preferred dates below and our
+                    Submit your application with your preferred start dates below and our
                     coordinator will share the upcoming open Surat batch slots.
                   </p>
                 </div>
@@ -1397,7 +1602,7 @@ export default function App() {
                 {
                   num: "01",
                   title: "Apply (2 min)",
-                  text: "Fill out the 3-step application with your brand plan and preferred visit dates.",
+                  text: "Fill out the 3-step application with your brand plan and preferred start dates.",
                 },
                 {
                   num: "02",
@@ -1407,12 +1612,12 @@ export default function App() {
                 {
                   num: "03",
                   title: "Visit confirmed on WhatsApp",
-                  text: "Receive your batch date, factory address, timing, and coordinator contact.",
+                  text: "Receive your batch start date, four-day schedule, factory address and coordinator contact.",
                 },
                 {
                   num: "04",
-                  title: "Visit day",
-                  text: "Walk the floor, taste formulations, and leave with your own branded jar.",
+                  title: "Your 4-day visit",
+                  text: "Explore production, quality, formulation and packaging before reviewing your branded jar concept.",
                 },
               ].map((item) => (
                 <div key={item.num} className="value-card">
@@ -1565,20 +1770,25 @@ export default function App() {
           ) : (
             <div className="modal-gallery-preview">
               <img
+                key={TOUR_CHAPTERS[activeChapter].id}
                 src={TOUR_CHAPTERS[activeChapter].image}
                 alt={TOUR_CHAPTERS[activeChapter].alt}
               />
-              <div className="chapter-tabs modal-chapter-tabs">
-                {TOUR_CHAPTERS.map((ch, idx) => (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    className={`filter-tab${activeChapter === idx ? " active" : ""}`}
-                    onClick={() => setActiveChapter(idx)}
-                  >
-                    {ch.label}
-                  </button>
-                ))}
+              <div className="tour-controls-row">
+                <div className="chapter-tabs modal-chapter-tabs" role="tablist" aria-label="Factory tour chapters">
+                  {TOUR_CHAPTERS.map((ch, idx) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeChapter === idx}
+                      className={`filter-tab${activeChapter === idx ? " active" : ""}`}
+                      onClick={() => selectTourChapter(idx, ch.label)}
+                    >
+                      {ch.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <p className="modal-chapter-desc">
                 <strong>{TOUR_CHAPTERS[activeChapter].title}:</strong>{" "}

@@ -60,8 +60,8 @@
       "label": "Dosage Formats"
     },
     {
-      "target": 1,
-      "suffix": " Day",
+      "target": 4,
+      "suffix": " Days",
       "label": "Guided Factory Experience"
     }
   ],
