@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 const NAV_LINKS = [
   { href: "#experience", label: "The Experience" },
-  { href: "#your-brand", label: "Your Brand" },
+  { href: "#tour", label: "Factory Tour" },
   { href: "#faq", label: "FAQs" },
 ];
 

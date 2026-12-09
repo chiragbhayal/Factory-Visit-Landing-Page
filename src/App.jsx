@@ -3,9 +3,9 @@ import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import Icon from "./components/Icons.jsx";
 import Modal from "./components/Modal.jsx";
-import JarPreview, { BrandJarSvg } from "./components/JarPreview.jsx";
 import ApplicationForm from "./components/ApplicationForm.jsx";
 import {
+  applicationText,
   emptyApplication,
   getAttribution,
   normalizePhone,
@@ -56,8 +56,8 @@ const TOUR_CHAPTERS = [
     title: "Live Flavour & Mixability Tasting Bar",
     description:
       "Sample real whey concentrate, isolate, and signature flavours side by side with our R&D formulation team.",
-    image: "/images/tour-tasting-lab-sampling-v2.jpg",
-    alt: "Formulation specialists measuring whey protein powder and inspecting a sample in the lab",
+    image: "/images/tour-tasting-lab-real.jpg",
+    alt: "Formulation specialist weighing raw ingredients on an analytical balance in the Gomzi lab",
   },
 ];
 
@@ -179,7 +179,7 @@ const VISIT_DISCUSSIONS = [
   {
     number: "03 / PACKAGING",
     title: "Picture it on the shelf",
-    text: "Explore jar formats, label space, and the information your customer needs to see. Use the live mockup to make your ideas more concrete.",
+    text: "Explore jar formats, label space, and the information your customer needs to see. Bring packaging references to make your ideas more concrete.",
     prompt: "What will someone notice first?",
   },
   {
@@ -268,11 +268,11 @@ const hasMeaningfulDraft = (draft) => {
   const v = draft.values;
   return Boolean(
     v.name?.trim() ||
-      v.phone?.trim() ||
-      v.email?.trim() ||
-      v.brand?.trim() ||
-      v.city?.trim() ||
-      (Array.isArray(v.products) && v.products.length > 0),
+    v.phone?.trim() ||
+    v.email?.trim() ||
+    v.brand?.trim() ||
+    v.city?.trim() ||
+    (Array.isArray(v.products) && v.products.length > 0),
   );
 };
 
@@ -336,15 +336,7 @@ export default function App() {
   );
   const [activeProcess, setActiveProcess] = useState(0);
 
-  const [brand, setBrand] = useState("YOUR BRAND");
-  const [product, setProduct] = useState("Whey Protein");
-  const [flavour, setFlavour] = useState("Chocolate");
-  const [jarColor, setJarColor] = useState("#f1f5f9");
-  const [labelStyle, setLabelStyle] = useState("Signature");
-
   const [tourModalOpen, setTourModalOpen] = useState(false);
-  const [mockupModalOpen, setMockupModalOpen] = useState(false);
-  const [mockupMessage, setMockupMessage] = useState("");
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const savedDraft = useRef(safeRead("gomzi-visit-draft", localStorage));
@@ -369,13 +361,11 @@ export default function App() {
   const [otpBusy, setOtpBusy] = useState(false);
   const [otpMessage, setOtpMessage] = useState("");
 
-  const jarRef = useRef(null);
   const formHeadingRef = useRef(null);
   const scrollProgressRef = useRef(null);
   const attribution = useRef(
     safeRead("gomzi-attribution") || getAttribution(window.location.search),
   );
-  const mockupTracked = useRef(false);
   const videoMilestonesRef = useRef(new Set());
 
   const handleVideoProgress = (videoKey, videoEl) => {
@@ -528,7 +518,7 @@ export default function App() {
       if (!document.hidden) {
         setActiveChapter((index) => (index + 1) % TOUR_CHAPTERS.length);
       }
-    }, 2500);
+    }, 3000);
     return () => window.clearInterval(interval);
   }, [config, prefersReducedMotion, tourInView, tourModalOpen, tourCycleNonce]);
 
@@ -559,7 +549,7 @@ export default function App() {
     if (prefersReduced) return;
 
     const targets = document.querySelectorAll(
-      ".section-header, .value-card, .timeline-card, .same-day-card, .mockup-card, .tour-viewer-card, .before-after-card, .final-cta-box",
+      ".section-header, .value-card, .timeline-card, .tour-viewer-card, .before-after-card, .final-cta-box",
     );
     const observer = new IntersectionObserver(
       (entries) => {
@@ -625,7 +615,6 @@ export default function App() {
 
   const applyWithPrefill = (batchId) => {
     if (batchId) updateField("batch", batchId);
-    if (brand && brand !== "YOUR BRAND") updateField("brand", brand);
   };
 
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -654,22 +643,15 @@ export default function App() {
   ) =>
     config?.whatsappNumber
       ? `https://wa.me/${config.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
-          text,
-        )}`
+        text,
+      )}`
       : `mailto:${config?.email || "info@gomzilifesciences.in"}?subject=${encodeURIComponent(
-          "Gomzi Factory Visit Enquiry",
-        )}&body=${encodeURIComponent(text)}`;
+        "Gomzi Factory Visit Enquiry",
+      )}&body=${encodeURIComponent(text)}`;
 
   const contactButtonLabel = config?.whatsappNumber
     ? "Chat on WhatsApp"
     : "Email Our Team";
-
-  const handleTrackMockup = () => {
-    if (!mockupTracked.current) {
-      mockupTracked.current = true;
-      track("mockup_tool_used");
-    }
-  };
 
   const downloadFile = (content, filename, type) => {
     const url = URL.createObjectURL(new Blob([content], { type }));
@@ -679,9 +661,6 @@ export default function App() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-
-  const getJarMarkup = () =>
-    jarRef.current ? new XMLSerializer().serializeToString(jarRef.current) : "";
 
   async function handleVerifyPhone() {
     setOtpBusy(true);
@@ -753,22 +732,49 @@ export default function App() {
     }
 
     if (form.companyFax) return;
-    if (!config.applicationEndpoint) {
-      setPrepared(true);
-      return;
-    }
+    const isLocalHost = ["localhost", "127.0.0.1"].includes(
+      window.location.hostname,
+    );
+    const submitEndpoint =
+      config.applicationEndpoint ||
+      (isLocalHost
+        ? "http://localhost/public/v1/contact-inquiry"
+        : "https://api.fggroup.in/public/v1/contact-inquiry");
 
     setSubmitting(true);
     setSubmitError("");
     try {
-      const result = await postJson(config.applicationEndpoint, {
-        ...form,
-        phone: `+91${normalizePhone(form.phone)}`,
-        verificationToken: verification?.token,
-        attribution: attribution.current,
-        source: window.location.href,
+      const result = await postJson(submitEndpoint, {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        mobile: normalizePhone(form.phone),
+        subject: "Factory Visit",
+        source: "https://gomzilifesciences.in/factory-visit",
+        message: applicationText(form),
+        details: {
+          city: form.city.trim(),
+          role: form.role,
+          brand: form.brand.trim() || undefined,
+          website: form.website.trim() || undefined,
+          gst: form.gst.trim() || undefined,
+          products: form.products,
+          launch: form.launch,
+          budget: form.budget,
+          quantity: form.quantity,
+          brandReady: form.brandReady,
+          batch: form.batch,
+          alternate1: form.alternate1 || undefined,
+          alternate2: form.alternate2 || undefined,
+          people: form.people,
+          travellingFrom: form.travellingFrom.trim(),
+          questions: form.questions.trim() || undefined,
+          attribution: attribution.current,
+          originUrl: window.location.href,
+          verificationToken: verification?.token || undefined,
+        },
       });
-      if (!result.applicationId) {
+      const savedId = result?.data?.inquiryId || result?.applicationId;
+      if (!savedId) {
         throw new Error(
           "We could not confirm your application was saved. Please try again.",
         );
@@ -777,59 +783,13 @@ export default function App() {
       setHasSavedDraft(false);
       safeRemove("gomzi-visit-draft", localStorage);
       track("form_submitted", {
-        application_id: result.applicationId,
-        lead_tag: result.leadTag || undefined,
+        application_id: savedId,
+        lead_tag: result?.leadTag || "gn",
       });
     } catch (err) {
       setSubmitError(err.message);
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleSendMockup(e) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const visitorName = String(data.get("name") || "").trim();
-    const visitorPhone = String(data.get("phone") || "").trim();
-    setMockupMessage("");
-
-    if (!visitorName) {
-      setMockupMessage("Please enter your name.");
-      return;
-    }
-    if (!/^[6-9]\d{9}$/.test(normalizePhone(visitorPhone))) {
-      setMockupMessage("Enter a valid 10-digit Indian WhatsApp number.");
-      return;
-    }
-    if (!config.mockupEndpoint) {
-      setMockupMessage(
-        "Direct WhatsApp delivery is not connected yet. Download your jar mockup below and share it with our team!",
-      );
-      return;
-    }
-
-    try {
-      const result = await postJson(config.mockupEndpoint, {
-        name: visitorName,
-        phone: `+91${normalizePhone(visitorPhone)}`,
-        consent: true,
-        brand,
-        product,
-        flavour,
-        color: jarColor,
-        labelStyle,
-        svg: getJarMarkup(),
-        attribution: attribution.current,
-        tag: "Mockup lead",
-      });
-      if (!result.leadId) {
-        throw new Error("Could not confirm WhatsApp delivery. Please download below.");
-      }
-      setMockupMessage("Mockup sent! Watch for a WhatsApp message from our team.");
-      track("mockup_sent", { product, flavour });
-    } catch (err) {
-      setMockupMessage(err.message);
     }
   }
 
@@ -839,18 +799,18 @@ export default function App() {
   const heroHeadline =
     utmCampaign.includes("gym") || utmContent.includes("gym")
       ? {
-          main: "Launch Your Gym's Own Protein Brand.",
-          accent: "Come See How It's Made.",
-        }
+        main: "Launch Your Gym's Own Protein Brand.",
+        accent: "Come See How It's Made.",
+      }
       : utmCampaign.includes("influencer") || utmCampaign.includes("creator")
         ? {
-            main: "Turn Your Audience Into",
-            accent: "Your Own Supplement Brand.",
-          }
+          main: "Turn Your Audience Into",
+          accent: "Your Own Supplement Brand.",
+        }
         : {
-            main: "Your Protein Brand Starts Here.",
-            accent: "Come See How It's Made.",
-          };
+          main: "Your Protein Brand Starts Here.",
+          accent: "Come See How It's Made.",
+        };
 
   if (configError) {
     return (
@@ -997,32 +957,6 @@ export default function App() {
           </section>
         )}
 
-        {/* ==================== 3. SEE YOUR BRAND ON A JAR ==================== */}
-        <JarPreview
-          brand={brand}
-          setBrand={setBrand}
-          product={product}
-          setProduct={setProduct}
-          flavour={flavour}
-          setFlavour={setFlavour}
-          jarColor={jarColor}
-          setJarColor={setJarColor}
-          labelStyle={labelStyle}
-          setLabelStyle={setLabelStyle}
-          jarRef={jarRef}
-          hasMockupEndpoint={Boolean(config.mockupEndpoint)}
-          onOpenMockupModal={() => {
-            setMockupMessage("");
-            setMockupModalOpen(true);
-          }}
-          onDownloadMockup={() => {
-            downloadFile(getJarMarkup(), "gomzi-brand-mockup.svg", "image/svg+xml");
-            track("mockup_downloaded");
-          }}
-          onApplyWithBrand={() => applyWithPrefill()}
-          onTrackUsed={handleTrackMockup}
-        />
-
         {/* ==================== 4. VIRTUAL FACTORY TOUR ==================== */}
         <section className="section" id="tour">
           <div className="container">
@@ -1035,11 +969,11 @@ export default function App() {
               </p>
             </div>
 
-            <div className="tour-viewer-card">
+            <div className={`tour-viewer-card${config.virtualTourVideoUrl ? " tour-viewer-video" : ""}`}>
               {config.virtualTourVideoUrl ? (
                 <div className="tour-video-frame">
                   {config.virtualTourVideoUrl.includes("youtube.com") ||
-                  config.virtualTourVideoUrl.includes("youtu.be") ? (
+                    config.virtualTourVideoUrl.includes("youtu.be") ? (
                     <iframe
                       src={config.virtualTourVideoUrl}
                       title="Gomzi Lifesciences Virtual Factory Tour"
@@ -1061,42 +995,48 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                <figure className="tour-photo-frame">
-                  <img
-                    key={TOUR_CHAPTERS[activeChapter].id}
-                    src={TOUR_CHAPTERS[activeChapter].image}
-                    alt={TOUR_CHAPTERS[activeChapter].alt}
-                    width="1330"
-                    height="764"
-                    loading="lazy"
-                  />
-                  <figcaption className="tour-photo-caption">
-                    <strong>{TOUR_CHAPTERS[activeChapter].title}</strong>
-                    <p>{TOUR_CHAPTERS[activeChapter].description}</p>
-                  </figcaption>
-                </figure>
-              )}
-
-              <div className="tour-controls-row">
-                <div
-                  className="chapter-tabs"
-                  role="tablist"
-                  aria-label="Factory tour chapters"
-                >
-                  {TOUR_CHAPTERS.map((chapter, idx) => (
-                    <button
-                      key={chapter.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeChapter === idx}
-                      className={`filter-tab${activeChapter === idx ? " active" : ""}`}
-                      onClick={() => selectTourChapter(idx, chapter.label)}
-                    >
-                      {chapter.label}
-                    </button>
-                  ))}
+                <div className="tour-gallery-layout">
+                  <figure className="tour-photo-frame">
+                    <img
+                      key={`photo-${TOUR_CHAPTERS[activeChapter].id}`}
+                      src={TOUR_CHAPTERS[activeChapter].image}
+                      alt={TOUR_CHAPTERS[activeChapter].alt}
+                      width="1330"
+                      height="764"
+                      loading="lazy"
+                    />
+                    <span className="tour-image-counter" aria-hidden="true">
+                      {String(activeChapter + 1).padStart(2, "0")} / {String(TOUR_CHAPTERS.length).padStart(2, "0")}
+                    </span>
+                    <figcaption key={`caption-${TOUR_CHAPTERS[activeChapter].id}`} className="tour-photo-caption">
+                      <span className="tour-photo-eyebrow">{TOUR_CHAPTERS[activeChapter].label}</span>
+                      <strong>{TOUR_CHAPTERS[activeChapter].title}</strong>
+                      <p>{TOUR_CHAPTERS[activeChapter].description}</p>
+                    </figcaption>
+                  </figure>
+                  <nav className="tour-chapter-panel" aria-label="Factory tour chapters">
+                    <div className="tour-panel-heading">
+                      <span>Explore the facility</span>
+                      <span>{String(activeChapter + 1).padStart(2, "0")} / {String(TOUR_CHAPTERS.length).padStart(2, "0")}</span>
+                    </div>
+                    <div className="tour-chapter-list">
+                      {TOUR_CHAPTERS.map((chapter, idx) => (
+                        <button
+                          key={chapter.id}
+                          type="button"
+                          aria-pressed={activeChapter === idx}
+                          className={`tour-chapter-button${activeChapter === idx ? " is-active" : ""}`}
+                          onClick={() => selectTourChapter(idx, chapter.label)}
+                        >
+                          <span className="tour-chapter-number">{String(idx + 1).padStart(2, "0")}</span>
+                          <img src={chapter.image} alt="" width="80" height="66" loading="lazy" />
+                          <span className="tour-chapter-label">{chapter.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </nav>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="centered-cta-box">
@@ -1149,9 +1089,8 @@ export default function App() {
                   <article
                     key={item.num}
                     data-process={idx}
-                    className={`process-step journey-step-card${
-                      activeProcess === idx ? " is-active" : ""
-                    }`}
+                    className={`process-step journey-step-card${activeProcess === idx ? " is-active" : ""
+                      }`}
                   >
                     <img
                       className="journey-mobile-img"
@@ -1266,63 +1205,6 @@ export default function App() {
           </div>
         </section>
 
-        {/* ==================== 7. YOUR BRAND, SAME DAY HIGHLIGHT ==================== */}
-        <section className="section alt-bg">
-          <div className="container">
-            <div className="same-day-card">
-              <div className="same-day-copy">
-                <span className="hero-kicker">YOUR BRAND BY THE END OF YOUR VISIT</span>
-                <h2>
-                  Arrive with an idea. Leave with your own branded jar.
-                </h2>
-                <p>
-                  Designed, printed, and filled during your visit — hold your real
-                  product in your hands before you head home.
-                </p>
-                <div className="hero-cta-row">
-                  <a
-                    href="#apply"
-                    className="btn btn-red btn-lg"
-                    onClick={() => applyWithPrefill()}
-                  >
-                    Apply for a Factory Visit
-                  </a>
-                  <a href="#your-brand" className="btn btn-outline btn-lg">
-                    Preview Your Jar Above
-                  </a>
-                </div>
-              </div>
-
-              <div className="same-day-visual">
-                {config.revealVideoUrl ? (
-                  <video
-                    controls
-                    playsInline
-                    preload="none"
-                    poster="/images/process-packaging-new.jpg"
-                    onPlay={() => track("video_play", { source: "reveal_reel", progress: "start" })}
-                    onTimeUpdate={(e) => handleVideoProgress("reveal_reel", e.currentTarget)}
-                    onEnded={(e) => handleVideoProgress("reveal_reel", e.currentTarget)}
-                  >
-                    <source src={config.revealVideoUrl} />
-                  </video>
-                ) : (
-                  <div className="same-day-jar-box">
-                    <BrandJarSvg
-                      id="same-day-jar"
-                      brand={brand}
-                      product={product}
-                      flavour={flavour}
-                      color={jarColor}
-                      style={labelStyle}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* ==================== 8. WHO THIS IS FOR / NOT FOR ==================== */}
         <section className="section">
           <div className="container">
@@ -1391,79 +1273,79 @@ export default function App() {
         {(config.testimonials?.length > 0 ||
           config.beforeAfterStories?.length > 0 ||
           config.clientBrands?.length > 0) && (
-          <section className="section alt-bg">
-            <div className="container">
-              <div className="section-header">
-                <span className="hero-kicker center-kicker">SOCIAL PROOF</span>
-                <h2>Founders Who Visited &amp; Launched</h2>
+            <section className="section alt-bg">
+              <div className="container">
+                <div className="section-header">
+                  <span className="hero-kicker center-kicker">SOCIAL PROOF</span>
+                  <h2>Founders Who Visited &amp; Launched</h2>
+                </div>
+
+                {config.beforeAfterStories?.length > 0 && (
+                  <div className="before-after-grid">
+                    {config.beforeAfterStories.map((story) => (
+                      <article
+                        key={`${story.brand}-${story.visited}`}
+                        className="before-after-card"
+                      >
+                        <span className="benefit-tag">
+                          Visited in {story.visited} → Launched in {story.launched}
+                        </span>
+                        <h3>{story.brand}</h3>
+                        {story.summary && <p>{story.summary}</p>}
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {config.testimonials?.length > 0 && (
+                  <div className="value-grid">
+                    {config.testimonials.map((t) => (
+                      <article key={t.name} className="value-card">
+                        {t.video && (
+                          <video
+                            className="testimonial-video"
+                            controls
+                            preload="none"
+                            poster={t.poster}
+                          >
+                            <source src={t.video} />
+                            {t.captions && (
+                              <track
+                                kind="captions"
+                                src={t.captions}
+                                srcLang="en"
+                                label="English"
+                                default
+                              />
+                            )}
+                          </video>
+                        )}
+                        {t.timelineBadge && (
+                          <span className="benefit-tag">{t.timelineBadge}</span>
+                        )}
+                        <p>“{t.quote}”</p>
+                        <strong className="testimonial-author">{t.name}</strong>
+                        <span className="testimonial-brand">{t.brand}</span>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {config.clientBrands?.length > 0 && (
+                  <div className="brand-wall-grid">
+                    {config.clientBrands.map((b) => (
+                      <img
+                        key={b.name}
+                        src={b.image}
+                        alt={b.name}
+                        loading="lazy"
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-
-              {config.beforeAfterStories?.length > 0 && (
-                <div className="before-after-grid">
-                  {config.beforeAfterStories.map((story) => (
-                    <article
-                      key={`${story.brand}-${story.visited}`}
-                      className="before-after-card"
-                    >
-                      <span className="benefit-tag">
-                        Visited in {story.visited} → Launched in {story.launched}
-                      </span>
-                      <h3>{story.brand}</h3>
-                      {story.summary && <p>{story.summary}</p>}
-                    </article>
-                  ))}
-                </div>
-              )}
-
-              {config.testimonials?.length > 0 && (
-                <div className="value-grid">
-                  {config.testimonials.map((t) => (
-                    <article key={t.name} className="value-card">
-                      {t.video && (
-                        <video
-                          className="testimonial-video"
-                          controls
-                          preload="none"
-                          poster={t.poster}
-                        >
-                          <source src={t.video} />
-                          {t.captions && (
-                            <track
-                              kind="captions"
-                              src={t.captions}
-                              srcLang="en"
-                              label="English"
-                              default
-                            />
-                          )}
-                        </video>
-                      )}
-                      {t.timelineBadge && (
-                        <span className="benefit-tag">{t.timelineBadge}</span>
-                      )}
-                      <p>“{t.quote}”</p>
-                      <strong className="testimonial-author">{t.name}</strong>
-                      <span className="testimonial-brand">{t.brand}</span>
-                    </article>
-                  ))}
-                </div>
-              )}
-
-              {config.clientBrands?.length > 0 && (
-                <div className="brand-wall-grid">
-                  {config.clientBrands.map((b) => (
-                    <img
-                      key={b.name}
-                      src={b.image}
-                      alt={b.name}
-                      loading="lazy"
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+            </section>
+          )}
 
         {/* ==================== 10. NEXT VISIT BATCHES ==================== */}
         <section className="section" id="batches">
@@ -1498,9 +1380,8 @@ export default function App() {
                       key={b.id}
                       href={isClosed ? undefined : "#apply"}
                       aria-disabled={isClosed}
-                      className={`value-card batch-card${
-                        isClosed ? " is-full" : ""
-                      }${b.id === nextBatch?.id ? " is-next" : ""}`}
+                      className={`value-card batch-card${isClosed ? " is-full" : ""
+                        }${b.id === nextBatch?.id ? " is-next" : ""}`}
                       onClick={(e) => {
                         if (isClosed) {
                           e.preventDefault();
@@ -1512,13 +1393,12 @@ export default function App() {
                     >
                       <div className="batch-top">
                         <span
-                          className={`batch-pill ${
-                            isClosed
-                              ? "pill-full"
-                              : b.seatsLeft <= 3
-                                ? "pill-low"
-                                : "pill-open"
-                          }`}
+                          className={`batch-pill ${isClosed
+                            ? "pill-full"
+                            : b.seatsLeft <= 3
+                              ? "pill-low"
+                              : "pill-open"
+                            }`}
                         >
                           {statusText}
                         </span>
@@ -1590,7 +1470,7 @@ export default function App() {
         />
 
         {/* ==================== 12. WHAT HAPPENS AFTER YOU APPLY ==================== */}
-        <section className="section">
+        <section className="section after-steps-section">
           <div className="container">
             <div className="section-header">
               <span className="hero-kicker center-kicker">CLEAR PROCESS</span>
@@ -1620,7 +1500,7 @@ export default function App() {
                   text: "Explore production, quality, formulation and packaging before reviewing your branded jar concept.",
                 },
               ].map((item) => (
-                <div key={item.num} className="value-card">
+                <div key={item.num} className="value-card after-step-card">
                   <div className="value-number">{item.num}</div>
                   <h3>{item.title}</h3>
                   <p>{item.text}</p>
@@ -1747,7 +1627,7 @@ export default function App() {
           {config.virtualTourVideoUrl ? (
             <div className="tour-video-frame modal-video-frame">
               {config.virtualTourVideoUrl.includes("youtube.com") ||
-              config.virtualTourVideoUrl.includes("youtu.be") ? (
+                config.virtualTourVideoUrl.includes("youtu.be") ? (
                 <iframe
                   src={config.virtualTourVideoUrl}
                   title="Virtual Factory Tour"
@@ -1806,79 +1686,6 @@ export default function App() {
               }}
             >
               Liked what you saw? Apply for a Factory Visit
-            </a>
-          </div>
-        </Modal>
-      )}
-
-      {mockupModalOpen && (
-        <Modal
-          title="Get this jar mockup on WhatsApp"
-          onClose={() => setMockupModalOpen(false)}
-        >
-          <span className="hero-kicker">MOCKUP LEAD</span>
-          <h2>Get Your Jar Mockup on WhatsApp</h2>
-          <p>
-            Enter your name and WhatsApp number to receive your{" "}
-            <strong>{brand === "YOUR BRAND" ? "custom" : brand}</strong> {product}{" "}
-            ({flavour}) mockup image.
-          </p>
-
-          <form className="modal-form" onSubmit={handleSendMockup}>
-            <div className="form-group">
-              <label htmlFor="mockup-name">Your Name *</label>
-              <input id="mockup-name" name="name" required autoComplete="name" />
-            </div>
-            <div className="form-group">
-              <label htmlFor="mockup-phone">WhatsApp Number *</label>
-              <input
-                id="mockup-phone"
-                name="phone"
-                type="tel"
-                required
-                placeholder="+91 98765 43210"
-                autoComplete="tel"
-              />
-            </div>
-            <button type="submit" className="btn btn-green btn-lg full-width">
-              <Icon name="whatsapp" size={18} />
-              Send Mockup to My WhatsApp
-            </button>
-          </form>
-
-          {mockupMessage && (
-            <p className="modal-status-msg" role="status">
-              {mockupMessage}
-            </p>
-          )}
-
-          <div className="modal-divider" />
-
-          <div className="modal-secondary-actions">
-            <button
-              type="button"
-              className="btn btn-outline full-width"
-              onClick={() => {
-                downloadFile(
-                  getJarMarkup(),
-                  "gomzi-brand-mockup.svg",
-                  "image/svg+xml",
-                );
-                track("mockup_downloaded");
-              }}
-            >
-              <Icon name="download" size={17} />
-              Download Mockup SVG
-            </button>
-            <a
-              href="#apply"
-              className="btn btn-red full-width"
-              onClick={() => {
-                setMockupModalOpen(false);
-                applyWithPrefill();
-              }}
-            >
-              Make it real at our factory → Apply
             </a>
           </div>
         </Modal>

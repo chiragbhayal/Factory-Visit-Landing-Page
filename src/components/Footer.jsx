@@ -39,13 +39,13 @@ export default function Footer({ config, onOpenPrivacy }) {
               </a>
             </li>
             <li>
-              <a href="#your-brand" className="footer-link">
-                See Your Brand on a Jar
+              <a href="#tour" className="footer-link">
+                Virtual Factory Tour
               </a>
             </li>
             <li>
-              <a href="#tour" className="footer-link">
-                Virtual Factory Tour
+              <a href="#prepare" className="footer-link">
+                Prepare for Your Visit
               </a>
             </li>
             <li>
