@@ -38,8 +38,8 @@ const TOUR_CHAPTERS = [
     title: "Cleanroom Ribbon Blending",
     description:
       "See how whey protein, amino profiles, cocoa, and flavours are homogeneously blended in controlled cleanrooms.",
-    image: "/images/blending-cleanroom.webp",
-    alt: "Technicians operating stainless steel blending machinery inside a cleanroom",
+    image: "/images/tour-blending-real.webp",
+    alt: "Cleanroom operators sifting and blending protein powder inside stainless steel mixer",
   },
   {
     id: "packaging",
@@ -47,8 +47,8 @@ const TOUR_CHAPTERS = [
     title: "Automated Filling, Sealing & Labelling",
     description:
       "Watch high-speed auger filling, induction sealing, and batch-coded labelling turn bulk blends into shelf-ready jars.",
-    image: "/images/packaging-pouch-line.webp",
-    alt: "Automated powder filling and packaging line with operators",
+    image: "/images/tour-packaging-cartons-real.jpg",
+    alt: "Cleanroom operators packing sealed whey protein jars into shipping cartons",
   },
   {
     id: "tasting",
@@ -95,7 +95,7 @@ const PROCESS_STEPS = [
     label: "Label & packaging",
     title: "Compliance & Brand Finish",
     text: "Review FSSAI-compliant nutrition panels, jar formats, shrink sleeves, and label printing options.",
-    image: "/images/process-packaging-new.jpg",
+    image: "/images/process-packaging-real.jpg",
   },
   {
     num: "06",
@@ -808,8 +808,8 @@ export default function App() {
           accent: "Your Own Supplement Brand.",
         }
         : {
-          main: "Your Protein Brand Starts Here.",
-          accent: "Come See How It's Made.",
+          main: "Beyond Supplements.",
+          accent: "Discover the Science Behind Better Health.",
         };
 
   if (configError) {
@@ -896,13 +896,13 @@ export default function App() {
                   muted
                   loop
                   playsInline
-                  poster="/images/cleanroom-manufacturing.webp"
+                  poster="/images/hero-auger-filling-real.webp"
                 >
                   <source src={config.heroVideoUrl} />
                 </video>
               ) : (
                 <img
-                  src="/images/cleanroom-manufacturing.webp"
+                  src="/images/hero-auger-filling-real.webp"
                   alt="Gomzi Lifesciences cleanroom blending and whey protein manufacturing line in Surat"
                   className="hero-image"
                   width="1330"
@@ -1000,7 +1000,7 @@ export default function App() {
                     <video
                       controls
                       preload="none"
-                      poster="/images/cleanroom-manufacturing.webp"
+                      poster="/images/hero-auger-filling-real.webp"
                       onPlay={() => track("video_play", { source: "virtual_tour", progress: "start" })}
                       onTimeUpdate={(e) => handleVideoProgress("virtual_tour", e.currentTarget)}
                       onEnded={(e) => handleVideoProgress("virtual_tour", e.currentTarget)}
