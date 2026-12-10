@@ -924,20 +924,35 @@ export default function App() {
           <section className="trust-bar-section" aria-label="Certifications and numbers">
             <div className="container">
               {config.certifications?.length > 0 && (
-                <div className="certs-row">
-                  {config.certifications.map((cert) => (
-                    <div key={cert.name} className="cert-pill">
-                      <img
-                        src={cert.image}
-                        alt={`${cert.name} certification`}
-                        loading="lazy"
-                      />
-                      <div>
-                        <strong>{cert.name}</strong>
-                        {cert.label && <span>{cert.label}</span>}
+                <div className="certs-marquee">
+                  <div className="certs-row">
+                    {config.certifications.map((cert) => (
+                      <div key={cert.name} className="cert-pill">
+                        <img
+                          src={cert.image}
+                          alt={`${cert.name} certification`}
+                          loading="lazy"
+                        />
+                        <div>
+                          <strong>{cert.name}</strong>
+                          {cert.label && <span>{cert.label}</span>}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                    {config.certifications.map((cert) => (
+                      <div
+                        key={`clone-${cert.name}`}
+                        className="cert-pill cert-pill-clone"
+                        aria-hidden="true"
+                      >
+                        <img src={cert.image} alt="" loading="lazy" />
+                        <div>
+                          <strong>{cert.name}</strong>
+                          {cert.label && <span>{cert.label}</span>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

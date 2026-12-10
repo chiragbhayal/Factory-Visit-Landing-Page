@@ -16,29 +16,69 @@
   "quantityBands": [],
   "certifications": [
     {
-      "name": "FSSAI",
-      "label": "Food Safety Compliant",
-      "image": "/certs/fssai.png"
+      "name": "WHO",
+      "label": "Profile Mark",
+      "image": "/certs/who.webp"
+    },
+    {
+      "name": "HACCP",
+      "label": "Food Safety",
+      "image": "/certs/haccp.webp"
+    },
+    {
+      "name": "ISO 22000:2018",
+      "label": "Management System",
+      "image": "/certs/iso-22000.webp"
     },
     {
       "name": "GMP",
-      "label": "Good Manufacturing Practice",
-      "image": "/certs/gmp-badge.svg"
+      "label": "Manufacturing Practice",
+      "image": "/certs/gmp.webp"
     },
     {
-      "name": "WHO-GMP",
-      "label": "Pharmaceutical Standards",
-      "image": "/certs/who.png"
+      "name": "FDA",
+      "label": "Profile Mark",
+      "image": "/certs/fda.webp"
     },
     {
-      "name": "Halal",
-      "label": "Certification Available",
-      "image": "/certs/halal.png"
+      "name": "HALAL",
+      "label": "Profile Mark",
+      "image": "/certs/halal.webp"
     },
     {
-      "name": "Kosher",
-      "label": "OU Certified Option",
-      "image": "/certs/kosher.png"
+      "name": "FIEO",
+      "label": "Export Organisation",
+      "image": "/certs/fieo.webp"
+    },
+    {
+      "name": "FSSAI",
+      "label": "Food Safety",
+      "image": "/certs/fssai.webp"
+    },
+    {
+      "name": "Pharmexcil",
+      "label": "Export Council",
+      "image": "/certs/pharmexcil.webp"
+    },
+    {
+      "name": "SHEFEXIL",
+      "label": "Export Council",
+      "image": "/certs/shefexil.webp"
+    },
+    {
+      "name": "KOSHER",
+      "label": "Profile Mark",
+      "image": "/certs/kosher.webp"
+    },
+    {
+      "name": "SGCCI",
+      "label": "Chamber of Commerce",
+      "image": "/certs/sgcci.webp"
+    },
+    {
+      "name": "GPSR",
+      "label": "EU Product Safety",
+      "image": "/certs/gpsr.svg"
     }
   ],
   "statistics": [
