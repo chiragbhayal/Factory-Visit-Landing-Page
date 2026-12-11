@@ -1,5 +1,6 @@
 import React from "react";
 import SelectField from "./SelectField.jsx";
+import MultiSelectField from "./MultiSelectField.jsx";
 import Icon from "./Icons.jsx";
 import { applicationText, normalizePhone } from "../lib/application.js";
 
@@ -14,12 +15,10 @@ const ROLES = [
 ];
 
 const PRODUCT_OPTIONS = [
-  "Whey concentrate",
-  "Isolate",
-  "Mass gainer",
-  "Pre-workout",
+  "Protein Powders",
+  "Multivitamin Tablets",
   "Creatine",
-  "Other",
+  "Health and Wellness Products",
 ];
 
 const LAUNCH_OPTIONS = [
@@ -260,9 +259,8 @@ export default function ApplicationForm({
                   {["About you", "Your brand plan", "Your visit"].map((title, idx) => (
                     <span
                       key={title}
-                      className={`step-pill${step === idx ? " active" : ""}${
-                        idx < step ? " completed" : ""
-                      }`}
+                      className={`step-pill${step === idx ? " active" : ""}${idx < step ? " completed" : ""
+                        }`}
                     >
                       {idx < step ? "✓" : idx + 1}. {title}
                     </span>
@@ -354,41 +352,28 @@ export default function ApplicationForm({
 
                 {step === 1 && (
                   <div className="form-fields-grid">
-                    <fieldset className="form-group full-span">
-                      <legend className="field-legend">
+                    <div className="form-group full-span">
+                      <label htmlFor="products">
                         Products interested in <span className="req-star">*</span>
-                      </legend>
-                      <div className="product-check-grid">
-                        {PRODUCT_OPTIONS.map((item) => {
-                          const checked = form.products.includes(item);
-                          return (
-                            <label
-                              key={item}
-                              className={`product-check-pill${checked ? " checked" : ""}`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(e) =>
-                                  onUpdate(
-                                    "products",
-                                    e.target.checked
-                                      ? [...form.products, item]
-                                      : form.products.filter((x) => x !== item),
-                                  )
-                                }
-                              />
-                              <span>{item}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
+                      </label>
+                      <MultiSelectField
+                        id="products"
+                        required
+                        value={form.products.filter((item) =>
+                          PRODUCT_OPTIONS.includes(item),
+                        )}
+                        options={PRODUCT_OPTIONS}
+                        onChange={(vals) => onUpdate("products", vals)}
+                        invalid={Boolean(errors.products)}
+                        describedBy={errors.products ? "products-error" : undefined}
+                        placeholder="Select product categories"
+                      />
                       {errors.products && (
-                        <span className="field-error" role="alert">
+                        <span className="field-error" id="products-error" role="alert">
                           {errors.products}
                         </span>
                       )}
-                    </fieldset>
+                    </div>
 
                     {renderSelect("launch", "When do you want to launch?", LAUNCH_OPTIONS, true)}
                     {renderSelect(
@@ -400,33 +385,33 @@ export default function ApplicationForm({
 
                     {config.budgetBands?.length
                       ? renderSelect(
-                          "budget",
-                          "Planned investment for first order",
-                          config.budgetBands,
-                          true,
-                        )
+                        "budget",
+                        "Planned investment for first order",
+                        config.budgetBands,
+                        true,
+                      )
                       : renderField(
-                          "budget",
-                          "Planned investment for first order",
-                          "text",
-                          "Estimated budget or 'Discuss on call'",
-                          true,
-                        )}
+                        "budget",
+                        "Planned investment for first order",
+                        "text",
+                        "Estimated budget or 'Discuss on call'",
+                        true,
+                      )}
 
                     {config.quantityBands?.length
                       ? renderSelect(
-                          "quantity",
-                          "Expected first order quantity",
-                          config.quantityBands,
-                          true,
-                        )
+                        "quantity",
+                        "Expected first order quantity",
+                        config.quantityBands,
+                        true,
+                      )
                       : renderField(
-                          "quantity",
-                          "Expected first order quantity",
-                          "text",
-                          "e.g. 200 jars or 'Need guidance'",
-                          true,
-                        )}
+                        "quantity",
+                        "Expected first order quantity",
+                        "text",
+                        "e.g. 200 jars or 'Need guidance'",
+                        true,
+                      )}
                   </div>
                 )}
 
@@ -434,29 +419,18 @@ export default function ApplicationForm({
                   <div className="form-fields-grid">
                     {openBatches.length > 0 ? (
                       <>
-                        <div className="full-span">
-                          {renderSelect(
-                            "batch",
-                            "Preferred batch start date",
-                            openBatches.map((b) => ({
-                              value: b.id,
-                              label: `${dateLabel(b.date)} (${b.seatsLeft} of ${b.capacity} seats left)`,
-                            })),
-                            true,
-                          )}
-                        </div>
                         {renderSelect(
-                          "alternate1",
-                          "Alternate batch 1 (optional)",
+                          "batch",
+                          "Preferred batch start date",
                           openBatches.map((b) => ({
                             value: b.id,
-                            label: dateLabel(b.date),
+                            label: `${dateLabel(b.date)} (${b.seatsLeft} of ${b.capacity} seats left)`,
                           })),
-                          false,
+                          true,
                         )}
                         {renderSelect(
-                          "alternate2",
-                          "Alternate batch 2 (optional)",
+                          "alternate1",
+                          "Alternate start date (optional)",
                           openBatches.map((b) => ({
                             value: b.id,
                             label: dateLabel(b.date),
@@ -470,7 +444,7 @@ export default function ApplicationForm({
                           Select your preferred start date below — our team will confirm
                           the nearest open batch on your call.
                         </div>
-                        <div className="form-group full-span">
+                        <div className="form-group">
                           <label htmlFor="batch">
                             Preferred start date <span className="req-star">*</span>
                           </label>
@@ -488,8 +462,7 @@ export default function ApplicationForm({
                             </span>
                           )}
                         </div>
-                        {renderField("alternate1", "Alternate start date 1 (optional)", "date")}
-                        {renderField("alternate2", "Alternate start date 2 (optional)", "date")}
+                        {renderField("alternate1", "Alternate start date (optional)", "date")}
                       </>
                     )}
 
@@ -593,28 +566,27 @@ export default function ApplicationForm({
 
           <aside className="form-sidebar">
             <div className="contact-info-card">
-              <h3>See It. Taste It. Own It.</h3>
-              <p>
-                Spend a guided day at our Surat facility with R&amp;D chemists,
-                flavour technologists, and production specialists.
-              </p>
-            </div>
-
-            <div className="contact-info-card">
-              <h3>Application Screening</h3>
-              <p>
-                Every visit request is reviewed within 24 hours. Confirmed visitors
-                receive their batch schedule, point-of-contact details, and arrival
-                instructions on WhatsApp.
-              </p>
-            </div>
-
-            <div className="contact-info-card">
               <h3>Factory Location</h3>
               <p>
                 <strong>Surat, Gujarat, India</strong>
               </p>
               <p>{config.address}</p>
+              <iframe
+                title="Gomzi Lifesciences Factory Location Map"
+                className="factory-map-frame"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                src="https://www.google.com/maps?q=443,444,445,RJD+Textile+Park,Ichchhapor,Hazira+Road,Surat,Gujarat,394510&output=embed"
+              />
+              <a
+                href="https://www.google.com/maps?q=443,444,445,RJD+Textile+Park,Ichchhapor,Hazira+Road,Surat,Gujarat,394510"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline btn-sm"
+              >
+                <Icon name="pin" size={15} />
+                Open in Google Maps
+              </a>
             </div>
 
             <div className="contact-info-card">

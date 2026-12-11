@@ -193,7 +193,7 @@ const VISIT_DISCUSSIONS = [
 const DEFAULT_FAQS = [
   [
     "Where is the factory?",
-    "Our facility is located at RJD Textile Park, Ichchhapor, Hazira Road, Surat 394510, Gujarat. Exact gate instructions and your host contact are shared on WhatsApp once your application is approved.",
+    "Our facility is located at 443,444,445, 1st Floor, RJD Textile Park, At. Ichchhapor, Hazira Road, Surat, Gujarat 394510. Exact gate instructions and your host contact are shared on WhatsApp once your application is approved.",
   ],
   [
     "How long is the visit?",
