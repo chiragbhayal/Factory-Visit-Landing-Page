@@ -95,14 +95,14 @@ const PROCESS_STEPS = [
     label: "Label & packaging",
     title: "Compliance & Brand Finish",
     text: "Review FSSAI-compliant nutrition panels, jar formats, shrink sleeves, and label printing options.",
-    image: "/images/process-packaging-real.jpg",
+    image: "/images/gomzi-whey-protein-packaging-line.png",
   },
   {
     num: "06",
     label: "Dispatch to your brand",
     title: "Scale to Market Launch",
     text: "Map out pilot batch timelines, commercial production planning, and dispatch readiness for your brand.",
-    image: "/images/sterile-powder-processing-facility.webp",
+    image: "/images/industrial-truck-loading-inspection.png",
   },
 ];
 
@@ -352,7 +352,6 @@ export default function App() {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [prepared, setPrepared] = useState(false);
 
   const [otpSent, setOtpSent] = useState(false);
   const [otpChallenge, setOtpChallenge] = useState("");
@@ -459,10 +458,10 @@ export default function App() {
   }, [config]);
 
   useEffect(() => {
-    if (!submitted && !prepared) {
+    if (!submitted) {
       safeSave("gomzi-visit-draft", { values: form, step }, localStorage);
     }
-  }, [form, step, submitted, prepared]);
+  }, [form, step, submitted]);
 
   useEffect(() => {
     if (!config || typeof IntersectionObserver === "undefined") return;
@@ -590,8 +589,28 @@ export default function App() {
   }, []);
 
   const updateField = (key, value) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setErrors((prev) => ({ ...prev, [key]: undefined }));
+    setForm((prev) => {
+      if (key !== "batch") return { ...prev, [key]: value };
+      const availableBatches = config?.batches || [];
+      const preferredDate =
+        availableBatches.find((batch) => batch.id === value)?.date || value;
+      const alternateDate =
+        availableBatches.find((batch) => batch.id === prev.alternate1)?.date ||
+        prev.alternate1;
+      return {
+        ...prev,
+        batch: value,
+        alternate1:
+          !value || (alternateDate && alternateDate <= preferredDate)
+            ? ""
+            : prev.alternate1,
+      };
+    });
+    setErrors((prev) => ({
+      ...prev,
+      [key]: undefined,
+      ...(key === "batch" ? { alternate1: undefined } : {}),
+    }));
     setSubmitError("");
     if (key === "phone") {
       setVerification(null);
@@ -652,15 +671,6 @@ export default function App() {
   const contactButtonLabel = config?.whatsappNumber
     ? "Chat on WhatsApp"
     : "Email Our Team";
-
-  const downloadFile = (content, filename, type) => {
-    const url = URL.createObjectURL(new Blob([content], { type }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
 
   async function handleVerifyPhone() {
     setOtpBusy(true);
@@ -732,14 +742,13 @@ export default function App() {
     }
 
     if (form.companyFax) return;
-    const isLocalHost = ["localhost", "127.0.0.1"].includes(
-      window.location.hostname,
-    );
     const submitEndpoint =
-      config.applicationEndpoint ||
-      (isLocalHost
-        ? "http://localhost/public/v1/contact-inquiry"
-        : "https://api.fggroup.in/public/v1/contact-inquiry");
+      import.meta.env.VITE_APPLICATION_ENDPOINT?.trim() ||
+      config.applicationEndpoint?.trim();
+    if (!submitEndpoint) {
+      setSubmitError("Email delivery is not configured yet. Please try again later.");
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError("");
@@ -748,6 +757,7 @@ export default function App() {
         name: form.name.trim(),
         email: form.email.trim(),
         mobile: normalizePhone(form.phone),
+        companyFax: form.companyFax,
         subject: "Factory Visit",
         source: "https://gomzilifesciences.in/factory-visit",
         message: applicationText(form),
@@ -771,6 +781,7 @@ export default function App() {
           attribution: attribution.current,
           originUrl: window.location.href,
           verificationToken: verification?.token || undefined,
+          consent: form.consent,
         },
       });
       const savedId = result?.data?.inquiryId || result?.applicationId;
@@ -787,7 +798,11 @@ export default function App() {
         lead_tag: result?.leadTag || "gn",
       });
     } catch (err) {
-      setSubmitError(err.message);
+      setSubmitError(
+        err instanceof TypeError
+          ? "Could not connect to the application service. Please try again later."
+          : err.message,
+      );
     } finally {
       setSubmitting(false);
     }
@@ -1460,7 +1475,6 @@ export default function App() {
           submitError={submitError}
           submitting={submitting}
           submitted={submitted}
-          prepared={prepared}
           openBatches={openBatches}
           today={today}
           dateLabel={dateLabel}
@@ -1478,11 +1492,8 @@ export default function App() {
           onVerifyPhone={handleVerifyPhone}
           onChangeStep={changeStep}
           onSubmit={handleSubmit}
-          onResetPrepared={() => setPrepared(false)}
           onOpenPrivacy={() => setPrivacyOpen(true)}
           onOpenTour={() => setTourModalOpen(true)}
-          onDownloadFile={downloadFile}
-          onTrack={track}
         />
 
         {/* ==================== 12. WHAT HAPPENS AFTER YOU APPLY ==================== */}

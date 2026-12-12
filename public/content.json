@@ -1,5 +1,5 @@
 {
-  "whatsappNumber": "",
+  "whatsappNumber": "918866842520",
   "phone": "",
   "email": "info@gomzilifesciences.in",
   "address": "443,444,445, 1st Floor, RJD Textile Park, At. Ichchhapor, Hazira Road, Surat, Gujarat 394510",
@@ -7,7 +7,7 @@
   "virtualTourVideoUrl": "",
   "instagramUrl": "",
   "privacyUrl": "",
-  "applicationEndpoint": "",
+  "applicationEndpoint": "https://api.fggroup.in/public/v1/factory-visit-application",
   "otpSendEndpoint": "",
   "otpVerifyEndpoint": "",
   "batchesEndpoint": "",

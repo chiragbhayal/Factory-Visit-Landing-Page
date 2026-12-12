@@ -2,9 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   applicationText,
+  applicationHtml,
   emptyApplication,
   getAttribution,
   normalizePhone,
+  nextDate,
   validateStep,
 } from "./application.js";
 
@@ -72,6 +74,27 @@ test("without a published calendar, a real future date is required", () => {
   assert.ok(validateStep(2, { ...values, batch: "2020-01-01" }).batch);
   assert.ok(validateStep(2, { ...values, batch: "stale-batch-id" }).batch);
   assert.ok(validateStep(2, { ...values, batch: "2099-02-31" }).batch);
+  assert.equal(nextDate("2099-12-20"), "2099-12-21");
+  assert.ok(validateStep(2, { ...values, alternate1: "2099-12-19" }).alternate1);
+  assert.ok(validateStep(2, { ...values, alternate1: "2099-12-20" }).alternate1);
+  assert.deepEqual(validateStep(2, { ...values, alternate1: "2099-12-21" }), {});
+});
+
+test("published alternate batch must start after the preferred batch", () => {
+  const batches = [
+    { id: "early", date: "2099-12-19", seatsLeft: 2 },
+    { id: "preferred", date: "2099-12-20", seatsLeft: 2 },
+    { id: "later", date: "2099-12-21", seatsLeft: 2 },
+  ];
+  const values = {
+    ...emptyApplication,
+    batch: "preferred",
+    people: "1",
+    travellingFrom: "Surat",
+    consent: true,
+  };
+  assert.ok(validateStep(2, { ...values, alternate1: "early" }, batches).alternate1);
+  assert.deepEqual(validateStep(2, { ...values, alternate1: "later" }, batches), {});
 });
 
 test("attribution only captures supported campaign keys", () => {
@@ -95,4 +118,21 @@ test("email handoff includes products, visit preferences and consent", () => {
   assert.match(text, /subject to screening/);
   assert.match(text, /Consent to contact and WhatsApp updates: Yes/);
   assert.doesNotMatch(text, /companyFax/);
+});
+
+test("downloaded application is formatted and escapes visitor content", () => {
+  const html = applicationHtml({
+    ...emptyApplication,
+    name: "A <script>alert(1)</script>",
+    products: ["Whey", "Creatine"],
+    batch: "2099-12-20",
+    alternate1: "2099-12-21",
+  });
+  assert.match(html, /<h1>Factory Visit Application<\/h1>/);
+  assert.match(html, /Prepared copy · Not submitted/);
+  assert.match(html, /A &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+  assert.match(html, /Whey, Creatine/);
+  assert.match(html, /20 December 2099/);
+  assert.match(html, /21 December 2099/);
 });

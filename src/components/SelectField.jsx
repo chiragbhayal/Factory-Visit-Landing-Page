@@ -26,6 +26,7 @@ export default function SelectField({
   onChange,
   required = false,
   clearable = false,
+  disabled = false,
   invalid = false,
   describedBy,
   placeholder = "Select an option",
@@ -57,6 +58,7 @@ export default function SelectField({
         if (!next) setSearch("");
       }}
       required={required}
+      disabled={disabled}
     >
       <Select.Trigger
         id={id}

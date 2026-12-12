@@ -2,7 +2,7 @@ import React from "react";
 import SelectField from "./SelectField.jsx";
 import MultiSelectField from "./MultiSelectField.jsx";
 import Icon from "./Icons.jsx";
-import { applicationText, normalizePhone } from "../lib/application.js";
+import { nextDate, normalizePhone } from "../lib/application.js";
 
 const ROLES = [
   "Gym owner",
@@ -86,7 +86,6 @@ export default function ApplicationForm({
   submitError,
   submitting,
   submitted,
-  prepared,
   openBatches,
   today,
   dateLabel,
@@ -104,11 +103,8 @@ export default function ApplicationForm({
   onVerifyPhone,
   onChangeStep,
   onSubmit,
-  onResetPrepared,
   onOpenPrivacy,
   onOpenTour,
-  onDownloadFile,
-  onTrack,
 }) {
   const renderField = (key, label, type = "text", placeholder = "", required = false) => (
     <div className="form-group">
@@ -145,7 +141,9 @@ export default function ApplicationForm({
     </div>
   );
 
-  const renderSelect = (key, label, options, required = true) => (
+  const preferredBatchDate = openBatches.find((batch) => batch.id === form.batch)?.date;
+
+  const renderSelect = (key, label, options, required = true, disabled = false) => (
     <div className="form-group">
       <label htmlFor={key}>
         {label}
@@ -157,6 +155,7 @@ export default function ApplicationForm({
         clearable={!required}
         value={form[key]}
         options={options}
+        disabled={disabled}
         onChange={(val) => onUpdate(key, val)}
         invalid={Boolean(errors[key])}
         describedBy={errors[key] ? `${key}-error` : undefined}
@@ -188,73 +187,8 @@ export default function ApplicationForm({
                 <div className="result-badge-icon">
                   <Icon name="check" size={28} />
                 </div>
-                <h3>Application received!</h3>
-                <p>
-                  Our team will call you within 24 hours to review your brand goals
-                  and confirm your factory visit slot.
-                </p>
-                <div className="result-actions">
-                  <button
-                    type="button"
-                    className="btn btn-red btn-lg"
-                    onClick={onOpenTour}
-                  >
-                    <Icon name="play" size={16} />
-                    Watch the Virtual Tour
-                  </button>
-                  {config.instagramUrl && (
-                    <a
-                      href={config.instagramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-outline btn-lg"
-                    >
-                      Follow on Instagram
-                    </a>
-                  )}
-                </div>
-              </div>
-            ) : prepared ? (
-              <div className="form-result-panel" role="status">
-                <div className="result-badge-icon">
-                  <Icon name="mail" size={28} />
-                </div>
-                <h3>Your application is ready to send</h3>
-                <p>
-                  Online submission endpoint is not connected yet. Send your
-                  completed application directly via email or download a copy below.
-                </p>
-                <div className="result-actions">
-                  <a
-                    className="btn btn-red btn-lg"
-                    href={`mailto:${config.email}?subject=${encodeURIComponent(
-                      `Factory Visit Application — ${form.name}`,
-                    )}&body=${encodeURIComponent(applicationText(form))}`}
-                    onClick={() => onTrack?.("application_email_opened")}
-                  >
-                    Email My Application
-                  </a>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-lg"
-                    onClick={() =>
-                      onDownloadFile(
-                        applicationText(form),
-                        "gomzi-visit-application.txt",
-                        "text/plain",
-                      )
-                    }
-                  >
-                    Download Copy
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="text-action-btn"
-                  onClick={onResetPrepared}
-                >
-                  ← Review or edit details
-                </button>
+                <h3>Email sent!</h3>
+                <p>A copy of your factory visit application was emailed to {form.email}.</p>
               </div>
             ) : (
               <form onSubmit={onSubmit} noValidate>
@@ -479,11 +413,14 @@ export default function ApplicationForm({
                         {renderSelect(
                           "alternate1",
                           "Alternate start date (optional)",
-                          openBatches.map((b) => ({
-                            value: b.id,
-                            label: dateLabel(b.date),
-                          })),
+                          openBatches
+                            .filter((b) => preferredBatchDate && b.date > preferredBatchDate)
+                            .map((b) => ({
+                              value: b.id,
+                              label: dateLabel(b.date),
+                            })),
                           false,
+                          !form.batch,
                         )}
                       </>
                     ) : (
@@ -510,7 +447,25 @@ export default function ApplicationForm({
                             </span>
                           )}
                         </div>
-                        {renderField("alternate1", "Alternate start date (optional)", "date")}
+                        <div className="form-group">
+                          <label htmlFor="alternate1">Alternate start date (optional)</label>
+                          <input
+                            id="alternate1"
+                            name="alternate1"
+                            type="date"
+                            min={nextDate(form.batch) || undefined}
+                            value={form.alternate1}
+                            disabled={!form.batch}
+                            onChange={(e) => onUpdate("alternate1", e.target.value)}
+                            aria-invalid={Boolean(errors.alternate1)}
+                            aria-describedby={errors.alternate1 ? "alternate1-error" : undefined}
+                          />
+                          {errors.alternate1 && (
+                            <span className="field-error" id="alternate1-error" role="alert">
+                              {errors.alternate1}
+                            </span>
+                          )}
+                        </div>
                       </>
                     )}
 
