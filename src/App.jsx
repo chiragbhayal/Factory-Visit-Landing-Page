@@ -65,8 +65,8 @@ const PROCESS_STEPS = [
   {
     num: "01",
     label: "Raw material & COA",
-    title: "Verified Whey Sourcing",
-    text: "Understand raw whey concentrate and isolate grades, origin documentation, and how every COA is verified on arrival.",
+    title: "Verified Ingredient Sourcing",
+    text: "Explore ingredient grades, origin documentation, and how every COA is verified on arrival.",
     image: "/images/process-raw-material-source.webp",
   },
   {
@@ -74,7 +74,7 @@ const PROCESS_STEPS = [
     label: "Lab testing",
     title: "Analytical & Quality Checks",
     text: "Walk through our QC lab to see moisture, microbiological, heavy metal, and active potency screening.",
-    image: "/images/process-lab-testing.webp",
+    image: "/images/process-lab-testing-new.png",
   },
   {
     num: "03",
@@ -88,7 +88,7 @@ const PROCESS_STEPS = [
     label: "Filling & sealing",
     title: "Precision Auger Filling",
     text: "Follow automated jar dosing, weight checks, and induction sealing designed to lock in freshness.",
-    image: "/images/process-filling-new.jpg",
+    image: "/images/process-filling-line-new.png",
   },
   {
     num: "05",
@@ -1067,12 +1067,12 @@ export default function App() {
           </div>
         </section>
 
-        {/* ==================== 5. FROM RAW WHEY TO YOUR JAR ==================== */}
+        {/* ==================== 5. THE JOURNEY BEHIND EVERY JAR ==================== */}
         <section className="section alt-bg" id="experience">
           <div className="container">
             <div className="section-header">
               <span className="hero-kicker center-kicker">6-STEP PRODUCTION JOURNEY</span>
-              <h2>From Raw Whey to Your Jar</h2>
+              <h2>The Journey Behind Every Jar</h2>
               <p className="section-subtitle">
                 Every batch follows a transparent, quality-verified path from
                 imported raw material to your branded label.
@@ -1084,6 +1084,7 @@ export default function App() {
                 <div className="journey-visual-card">
                   <img
                     key={PROCESS_STEPS[activeProcess].num}
+                    className={[0, 1, 3, 4, 5].includes(activeProcess) ? "journey-image-inset" : undefined}
                     src={PROCESS_STEPS[activeProcess].image}
                     alt={PROCESS_STEPS[activeProcess].label}
                     width="800"
